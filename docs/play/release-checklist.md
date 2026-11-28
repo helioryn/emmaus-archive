@@ -40,9 +40,10 @@ Then fill:
 - **Store listing** — copy from `docs/play/listing.md`. Ready-made assets:
   `docs/play/icon-512.png`, `docs/play/feature-1024x500.png`, and four
   1080×1920 captures in `docs/play/screenshots/`.
-- **App content** — privacy policy URL **https://helioryn.com/privacy**, data
-  safety from `docs/play/data-safety.md`, content rating questionnaire, target
-  audience, ads declaration.
+- **App content** — privacy policy URL (Play requires one for production; the
+  draft is `docs/play/privacy-policy.md`, currently not hosted), data safety from
+  `docs/play/data-safety.md`, content rating questionnaire, target audience, ads
+  declaration.
 - **Release → Production → Countries** can stay untouched until closed testing
   passes.
 
