@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emmaus privacy policy</title>
+  <style>
+    :root { --paper: #f4efe5; --ink: #2a2620; --muted: #6f6552; --accent: #8a6d3b; --line: #ddd2bf; }
+    body { margin: 0; background: var(--paper); color: var(--ink);
+           font: 17px/1.7 ui-serif, Georgia, "Times New Roman", serif; }
+    main { max-width: 44rem; margin: 0 auto; padding: 4rem 1.5rem 6rem; }
+    h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 .4rem; letter-spacing: -.02em; }
+    .eyebrow { font: 600 .72rem/1 ui-sans-serif, system-ui; letter-spacing: .14em;
+               text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+    .date { color: var(--muted); font-size: .9rem; margin: 0 0 3rem; }
+    h2 { font-size: 1.15rem; margin: 2.5rem 0 .5rem; }
+    p { margin: 0 0 1rem; }
+    a { color: var(--accent); }
+    footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line);
+             color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Emmaus</p>
+  <h1>Privacy policy</h1>
+  <p class="date">Effective 28 November 2026</p>
+
+  <p>Emmaus is a Bible reader and study app for macOS and Android. It is built so that
+     reading and note-taking never require an account or a connection.</p>
+
+  <h2>What we collect</h2>
+  <p>Nothing. There is no analytics, crash reporting, advertising or attribution SDK in
+     the app, and the developer operates no server that receives your data.</p>
+
+  <h2>Where your data lives</h2>
+  <p>Notes, highlights, bookmarks, reading history, plan progress and settings are stored
+     in the app’s private storage on your device. Export writes a JSON or Markdown file
+     wherever you choose to send it. Uninstalling the app deletes everything it stored.</p>
+
+  <h2>The optional API.Bible key</h2>
+  <p>NIV, NASB and NKJV are licensed translations and are not included. If you add your
+     own free API.Bible key, it is stored on your device — encrypted with the Android
+     Keystore on Android, in a file readable only by your user account on macOS.</p>
+  <p>The key is sent only to <a href="https://rest.api.bible">rest.api.bible</a> when you
+     open one of those translations, together with the chapter you asked for. Downloaded
+     chapters are cached on your device for 30 days, as the publisher’s terms require.
+     The key is never included in exports, logs or cloud backups.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be published at this address and the
+     effective date updated.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy:
+     <a href="mailto:security@helioryn.com">security@helioryn.com</a>.</p>
+
+  <footer>Emmaus is free and open source. Source: <a href="https://github.com/helioryn/emmaus">github.com/helioryn/emmaus</a></footer>
+</main>
+</body>
+</html>
