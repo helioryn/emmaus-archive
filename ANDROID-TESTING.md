@@ -91,8 +91,9 @@ cd android
 ./gradlew :app:assembleRelease
 cp app/build/outputs/apk/release/app-release.apk ../dist/Emmaus-android-test.apk
 
-# Play upload format
-./gradlew :app:bundleRelease
+# Play upload format (upload key required)
+bash ../tools/make-upload-key.sh            # once; creates android/emmaus-upload.jks
+./gradlew :app:bundleRelease -PplayUpload
 # android/app/build/outputs/bundle/release/app-release.aab
 ```
 

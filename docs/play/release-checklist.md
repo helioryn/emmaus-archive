@@ -4,15 +4,24 @@ The code side is done; what remains is Play Console work that needs the account.
 
 ## 1. Build the upload
 
+Create the upload key once (both files are gitignored; back them up):
+
+```bash
+bash tools/make-upload-key.sh
+# android/emmaus-upload.jks + android/keystore.properties
+```
+
+Then build the Play bundle with the upload key:
+
 ```bash
 cd android
-./gradlew :app:bundleRelease
+./gradlew :app:bundleRelease -PplayUpload
 # android/app/build/outputs/bundle/release/app-release.aab
 ```
 
-The bundle is signed with `android/emmaus-testing.jks` when that file is present.
-For Play, use a real upload key and enroll in **Play App Signing**; the upload key
-only proves the bundle came from you.
+Enroll in **Play App Signing**. The upload key only proves the bundle came from
+you; Google holds the app-signing key. The sideload APK keeps the older testing
+key so people can still update the GitHub build.
 
 Version comes from `android/app/build.gradle.kts` (`versionCode` must increase on
 every upload; it is currently 3 / 1.1.0).
@@ -28,12 +37,12 @@ Console → Create app:
 
 Then fill:
 
-- **Store listing** — copy from `docs/play/listing.md`. Needs a 512×512 icon, a
-  1024×500 feature graphic, and at least two phone screenshots (the repo's
-  `docs/screenshots/android-*.jpg` work).
-- **App content** — privacy policy URL (host `docs/play/privacy-policy.md`),
-  data safety from `docs/play/data-safety.md`, content rating questionnaire,
-  target audience, ads declaration.
+- **Store listing** — copy from `docs/play/listing.md`. Ready-made assets:
+  `docs/play/icon-512.png`, `docs/play/feature-1024x500.png`, and four
+  1080×1920 captures in `docs/play/screenshots/`.
+- **App content** — privacy policy URL **https://helioryn.com/privacy**, data
+  safety from `docs/play/data-safety.md`, content rating questionnaire, target
+  audience, ads declaration.
 - **Release → Production → Countries** can stay untouched until closed testing
   passes.
 
