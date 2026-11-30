@@ -1,6 +1,10 @@
 package com.btaylor.emmaus.ui
 
+import android.Manifest
+import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -35,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +58,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.sp
+import com.btaylor.emmaus.notifications.Reminders
 import com.btaylor.emmaus.AppViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +71,17 @@ fun SettingsSheet(vm: AppViewModel) {
     var exportOpen by remember { mutableStateOf(false) }
     val packPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         vm.importPacks(uris)
+    }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) vm.toast = "Notifications are off for Emmaus in system settings."
+    }
+    fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val themes = listOf(
@@ -254,6 +272,67 @@ fun SettingsSheet(vm: AppViewModel) {
             )
 
             Spacer(Modifier.height(18.dp))
+            SectionLabel("Reminders")
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Daily reading reminder", color = c.ink, fontSize = 11.5.sp)
+                    Text("A nudge with your next plan day.", color = c.muted, fontSize = 9.sp)
+                }
+                Switch(
+                    checked = vm.user.boolSetting("reminders", false),
+                    onCheckedChange = { on ->
+                        vm.user.setSetting("reminders", on)
+                        if (on) ensureNotificationPermission()
+                        Reminders.schedule(context)
+                        if (!on && !vm.user.boolSetting("verseOfDay", false)) return@Switch
+                    }
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Verse of the day", color = c.ink, fontSize = 11.5.sp)
+                    Text("One verse each day, no account.", color = c.muted, fontSize = 9.sp)
+                }
+                Switch(
+                    checked = vm.user.boolSetting("verseOfDay", false),
+                    onCheckedChange = { on ->
+                        vm.user.setSetting("verseOfDay", on)
+                        if (on) ensureNotificationPermission()
+                        Reminders.schedule(context)
+                    }
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Time", color = c.ink, fontSize = 11.sp)
+                Spacer(Modifier.weight(1f))
+                val hour = vm.user.intSetting("reminderHour", 8)
+                val minute = vm.user.intSetting("reminderMinute", 0)
+                TextButton(onClick = {
+                    TimePickerDialog(context, { _, h, m ->
+                        vm.user.setSetting("reminderHour", h)
+                        vm.user.setSetting("reminderMinute", m)
+                        Reminders.schedule(context)
+                    }, hour, minute, false).show()
+                }) {
+                    Text(formatReminderTime(hour, minute), color = c.accent, fontSize = 11.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    ensureNotificationPermission()
+                    Reminders.notifyNow(context)
+                }) { Text("Send a test", fontSize = 10.5.sp) }
+            }
+            Text(
+                "Reminders are scheduled on this device only. Nothing is sent to a server.",
+                color = c.muted,
+                fontSize = 9.sp,
+                lineHeight = 12.5.sp,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+
+            Spacer(Modifier.height(18.dp))
             SectionLabel("Offline translations")
             Spacer(Modifier.height(6.dp))
             val localTranslations = vm.bible.translations.filter { !it.isOnline }
@@ -342,4 +421,15 @@ fun SettingsSheet(vm: AppViewModel) {
     }
 
     if (exportOpen) ExportDialog(vm) { exportOpen = false }
+}
+
+
+private fun formatReminderTime(hour: Int, minute: Int): String {
+    val suffix = if (hour < 12) "AM" else "PM"
+    val display = when {
+        hour == 0 -> 12
+        hour > 12 -> hour - 12
+        else -> hour
+    }
+    return "%d:%02d %s".format(display, minute, suffix)
 }

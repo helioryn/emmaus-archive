@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
@@ -91,7 +92,7 @@ fun EmmausApp(vm: AppViewModel) {
                         Triple(Screen.READ, "Read", Icons.Filled.MenuBook),
                         Triple(Screen.SEARCH, "Search", Icons.Filled.Search),
                         Triple(Screen.PLANS, "Plans", Icons.Outlined.CalendarMonth),
-                        Triple(Screen.WORD, "Word", Icons.Outlined.Translate),
+                        Triple(Screen.PACKS, "Packs", Icons.Outlined.CloudDownload),
                         Triple(Screen.NOTEBOOK, "Notes", Icons.Outlined.Create)
                     )
                     items.forEach { (screen, label, icon) ->
@@ -133,6 +134,7 @@ fun EmmausApp(vm: AppViewModel) {
                         Screen.READ -> if (vm.overviewOpen) BookOverviewScreen(vm) else ReaderScreen(vm, listState)
                         Screen.SEARCH -> SearchScreen(vm)
                         Screen.PLANS -> PlansScreen(vm)
+                        Screen.PACKS -> PacksScreen(vm)
                         Screen.WORD -> WordStudyScreen(vm)
                         Screen.NOTEBOOK -> NotebookScreen(vm)
                     }

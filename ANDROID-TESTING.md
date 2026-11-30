@@ -13,7 +13,7 @@ The published copy is `Emmaus-1.1.0.apk` on the
 [v1.1.0 release](https://github.com/helioryn/emmaus/releases/tag/v1.1.0-android).
 Use that file, not an older release: 1.0.1 has the same app but no Plans tab.
 
-- Package: `com.btaylor.emmaus`, version 1.2.1 (versionCode 5)
+- Package: `com.btaylor.emmaus`, version 1.3.0 (versionCode 6)
 - New in 1.1: reading plans, Markdown export, tablet side-by-side study panel,
   API key in the Android Keystore, first-run space check and recovery
 - Minimum Android: 8.0 (API 26)
@@ -131,7 +131,19 @@ keytool -genkeypair -keystore android/emmaus-testing.jks -alias emmaus \
 Use the same key for every build you install, or Android will refuse to update over
 the previous one. Play distribution uses Play App Signing, not this key.
 
-## Translation packs
+## Translation packs and reminders
+
+The **Packs** tab lists every hosted translation with its size. Tap Download and
+the app fetches it, checks the SHA-256 from the manifest, installs it and marks
+the row Installed. Installed packs can be removed there or in Settings.
+
+**Settings → Reminders** schedules a daily notification: the next plan day, a
+verse for the day, or both, at a chosen time. It runs on-device through
+WorkManager; nothing leaves the phone. “Send a test” posts one immediately and
+also triggers the Android 13+ notification permission prompt.
+
+## Translation packs (manual)
+
 
 The build above bundles all 41 translations. A smaller build can carry only the
 core library (KJV, Hebrew, Greek and the reference data) and import the rest:

@@ -68,6 +68,8 @@ class BibleDb(private val context: Context) {
 
     fun installPack(uri: android.net.Uri, displayName: String?): String = packs.install(uri, displayName)
 
+    fun installPack(file: java.io.File, displayName: String?): String = packs.install(file, displayName)
+
     fun removePack(code: String) {
         packs.remove(code)
         synchronized(plainCorpora) { plainCorpora.clear() }

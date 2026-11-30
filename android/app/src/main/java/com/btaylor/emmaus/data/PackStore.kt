@@ -59,22 +59,39 @@ class PackStore(private val context: Context) {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 temp.outputStream().use { output -> input.copyTo(output, 1 shl 20) }
             } ?: throw IllegalStateException("Could not read the selected file.")
-
-            val pack = open(temp, requireNameMatch = false) ?: throw IllegalArgumentException(
-                "${displayName ?: "That file"} is not an Emmaus translation pack."
-            )
-            val target = File(directory, "${pack.code}.db")
-            if (target.exists()) target.delete()
-            if (!temp.renameTo(target)) {
-                temp.copyTo(target, overwrite = true)
-                temp.delete()
-            }
-            packs[pack.code] = pack.copy(file = target)
-            return pack.code
+            return finishInstall(temp, displayName)
         } catch (e: Exception) {
             temp.delete()
             throw e
         }
+    }
+
+    /** Installs a pack already on disk, e.g. one downloaded by PackCatalog. */
+    @Synchronized
+    fun install(file: File, displayName: String?): String {
+        directory.mkdirs()
+        val temp = File(directory, ".incoming-${System.nanoTime()}.db")
+        try {
+            file.copyTo(temp, overwrite = true)
+            return finishInstall(temp, displayName)
+        } catch (e: Exception) {
+            temp.delete()
+            throw e
+        }
+    }
+
+    private fun finishInstall(temp: File, displayName: String?): String {
+        val pack = open(temp, requireNameMatch = false) ?: throw IllegalArgumentException(
+            "${displayName ?: "That file"} is not an Emmaus translation pack."
+        )
+        val target = File(directory, "${pack.code}.db")
+        if (target.exists()) target.delete()
+        if (!temp.renameTo(target)) {
+            temp.copyTo(target, overwrite = true)
+            temp.delete()
+        }
+        packs[pack.code] = pack.copy(file = target)
+        return pack.code
     }
 
     @Synchronized

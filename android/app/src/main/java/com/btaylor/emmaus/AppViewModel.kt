@@ -19,11 +19,13 @@ import com.btaylor.emmaus.data.CommentaryEntry
 import com.btaylor.emmaus.data.CrossRef
 import com.btaylor.emmaus.data.DailyVerse
 import com.btaylor.emmaus.data.InterlinearWord
+import com.btaylor.emmaus.data.PackCatalog
 import com.btaylor.emmaus.data.PlanDay
 import com.btaylor.emmaus.data.PlanDefinition
 import com.btaylor.emmaus.data.PlanLibrary
 import com.btaylor.emmaus.data.ReadingLocation
 import com.btaylor.emmaus.data.ReadingPlan
+import com.btaylor.emmaus.data.RemotePack
 import com.btaylor.emmaus.data.SearchHit
 import com.btaylor.emmaus.data.SearchScope
 import com.btaylor.emmaus.data.StrongsEntry
@@ -37,9 +39,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 
-enum class Screen { HOME, READ, SEARCH, WORD, NOTEBOOK, PLANS }
+enum class Screen { HOME, READ, SEARCH, WORD, NOTEBOOK, PLANS, PACKS }
 enum class SheetTab(val label: String) {
     STUDY("Study"), WORD("Word"), ORIGINAL("Original"), COMPARE("Compare"), NOTES("Notes")
 }
@@ -145,6 +148,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var installedPacks by mutableStateOf<List<String>>(emptyList())
         private set
 
+    var catalog by mutableStateOf<List<RemotePack>>(emptyList())
+        private set
+    var catalogLoading by mutableStateOf(false)
+        private set
+    var catalogError by mutableStateOf<String?>(null)
+        private set
+    var downloadProgress by mutableStateOf<Map<String, Float>>(emptyMap())
+        private set
+
     val activeTranslation: Translation
         get() = bible.translation(translationCode) ?: bible.translations.first()
     val activeBook: Book?
@@ -202,6 +214,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "Could not import: ${failure?.message ?: "unknown error"}"
             }
             if (bible.isInstalled(translationCode)) loadChapter(record = false)
+        }
+    }
+
+    fun loadCatalog(force: Boolean = false) {
+        if (catalogLoading) return
+        if (catalog.isNotEmpty() && !force) return
+        catalogLoading = true
+        catalogError = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { PackCatalog.fetch() } }
+            catalog = result.getOrDefault(emptyList())
+            catalogError = result.exceptionOrNull()?.message
+            catalogLoading = false
+        }
+    }
+
+    fun downloadPack(pack: RemotePack) {
+        if (downloadProgress.containsKey(pack.code)) return
+        downloadProgress = downloadProgress + (pack.code to 0f)
+        viewModelScope.launch {
+            val target = File(getApplication<Application>().cacheDir, "${pack.code}.db")
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    PackCatalog.download(pack, target) { fraction ->
+                        downloadProgress = downloadProgress + (pack.code to fraction)
+                    }
+                }
+            }
+            val downloaded = result.getOrNull()
+            if (downloaded == null) {
+                downloadProgress = downloadProgress - pack.code
+                toast = "Download failed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+                return@launch
+            }
+            val installed = withContext(Dispatchers.IO) {
+                runCatching { bible.installPack(downloaded, pack.name) }
+            }
+            downloaded.delete()
+            downloadProgress = downloadProgress - pack.code
+            if (installed.isSuccess) {
+                bible.reloadPacks()
+                refreshPacks()
+                toast = "Installed ${pack.code}."
+                if (bible.isInstalled(translationCode)) loadChapter(record = false)
+            } else {
+                toast = "Could not install ${pack.code}: ${installed.exceptionOrNull()?.message ?: ""}"
+            }
         }
     }
 
