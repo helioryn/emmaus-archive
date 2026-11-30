@@ -23,8 +23,10 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -71,7 +73,13 @@ fun HomeScreen(vm: AppViewModel) {
     val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault()))
 
     Column(Modifier.fillMaxSize().background(c.background)) {
-        HomeTopBar(greeting, date, vm.streak)
+        HomeTopBar(
+            greeting = greeting,
+            date = date,
+            streak = vm.streak,
+            onSearch = { vm.screen = Screen.SEARCH },
+            onSettings = { vm.settingsOpen = true }
+        )
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -173,7 +181,13 @@ fun HomeScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun HomeTopBar(greeting: String, date: String, streak: Int) {
+private fun HomeTopBar(
+    greeting: String,
+    date: String,
+    streak: Int,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit
+) {
     val c = Emmaus.colors
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -207,6 +221,12 @@ private fun HomeTopBar(greeting: String, date: String, streak: Int) {
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium
                 )
+            }
+            IconButton(onClick = onSearch) {
+                Icon(Icons.Outlined.Search, contentDescription = "Search", tint = c.muted)
+            }
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = c.muted)
             }
         }
     }

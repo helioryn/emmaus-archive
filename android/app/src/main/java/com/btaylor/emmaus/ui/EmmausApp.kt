@@ -87,10 +87,10 @@ fun EmmausApp(vm: AppViewModel) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 NavigationBar(containerColor = c.surfaceAlt, contentColor = c.ink) {
+                    // Five is the practical limit; Search lives in the top bars.
                     val items = listOf(
                         Triple(Screen.HOME, "Home", Icons.Filled.Home),
                         Triple(Screen.READ, "Read", Icons.Filled.MenuBook),
-                        Triple(Screen.SEARCH, "Search", Icons.Filled.Search),
                         Triple(Screen.PLANS, "Plans", Icons.Outlined.CalendarMonth),
                         Triple(Screen.PACKS, "Packs", Icons.Outlined.CloudDownload),
                         Triple(Screen.NOTEBOOK, "Notes", Icons.Outlined.Create)
