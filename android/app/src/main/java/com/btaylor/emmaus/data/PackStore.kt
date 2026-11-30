@@ -60,7 +60,7 @@ class PackStore(private val context: Context) {
                 temp.outputStream().use { output -> input.copyTo(output, 1 shl 20) }
             } ?: throw IllegalStateException("Could not read the selected file.")
 
-            val pack = open(temp) ?: throw IllegalArgumentException(
+            val pack = open(temp, requireNameMatch = false) ?: throw IllegalArgumentException(
                 "${displayName ?: "That file"} is not an Emmaus translation pack."
             )
             val target = File(directory, "${pack.code}.db")
@@ -84,15 +84,16 @@ class PackStore(private val context: Context) {
         pack.file.delete()
     }
 
-    private fun open(file: File): Pack? {
+    private fun open(file: File, requireNameMatch: Boolean = true): Pack? {
         val db = runCatching {
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
         }.getOrNull() ?: return null
 
         val schema = queryMeta(db, "schema")
         val code = queryMeta(db, "translation")
+        // Installed packs are <CODE>.db; imports can arrive with any name.
         val stem = file.nameWithoutExtension
-        if (schema != "1" || code.isNullOrEmpty() || stem != code) {
+        if (schema != "1" || code.isNullOrEmpty() || (requireNameMatch && stem != code)) {
             db.close()
             return null
         }

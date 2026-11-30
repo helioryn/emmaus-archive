@@ -110,6 +110,24 @@ struct Smoke {
             check("core search still works with packs", !withPacks.search("love", translation: "KJV").isEmpty)
             check("original language stays in core", withPacks.chapter(translation: "HEB", book: 1, chapter: 1) != nil)
 
+            // A pack downloaded with any filename must import.
+            let importDir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("emmaus-import-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: importDir, withIntermediateDirectories: true)
+            let source = URL(fileURLWithPath: packsRoot + "/ARB.db")
+            let downloaded = importDir.appendingPathComponent("ARB(1).db")
+            try FileManager.default.copyItem(at: source, to: downloaded)
+            let importStore = PackStore(directory: importDir.appendingPathComponent("packs"))
+            let imported = try importStore.install(from: downloaded)
+            check("import accepts a renamed file", imported == "ARB" && importStore.isInstalled("ARB"))
+            check(
+                "import names the pack by code",
+                FileManager.default.fileExists(
+                    atPath: importDir.appendingPathComponent("packs/ARB.db").path
+                )
+            )
+            try? FileManager.default.removeItem(at: importDir)
+
             // One installed pack, everything else missing.
             let oneDir = FileManager.default.temporaryDirectory
                 .appendingPathComponent("emmaus-one-pack-\(UUID().uuidString)")

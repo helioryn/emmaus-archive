@@ -47,7 +47,7 @@ final class PackStore {
         packs = found
     }
 
-    static func open(_ url: URL) -> TranslationPack? {
+    static func open(_ url: URL, requireNameMatch: Bool = true) -> TranslationPack? {
         guard let db = try? Database(path: url.path, readonly: true) else { return nil }
         guard let schema = db.scalarString("SELECT value FROM meta WHERE key='schema'"),
               schema == "1",
@@ -56,8 +56,10 @@ final class PackStore {
         else { return nil }
 
         // The filename is not authoritative, but a mismatch is worth refusing.
+        // Installed packs are named <CODE>.db, but a file being imported can
+        // have any name (browser downloads add "(1)", SAF copies keep labels).
         let stem = url.deletingPathExtension().lastPathComponent
-        guard stem == code else { return nil }
+        if requireNameMatch && stem != code { return nil }
 
         let name = db.scalarString("SELECT name FROM translations WHERE code=? LIMIT 1", [code])
             ?? db.scalarString("SELECT value FROM meta WHERE key='name'")
@@ -74,12 +76,13 @@ final class PackStore {
             throw PackError.notADatabase
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let target = directory.appendingPathComponent(source.lastPathComponent)
         let staging = directory.appendingPathComponent(".incoming-\(UUID().uuidString).db")
 
         do {
             try FileManager.default.copyItem(at: source, to: staging)
-            guard let pack = Self.open(staging) else { throw PackError.invalidPack }
+            guard let pack = Self.open(staging, requireNameMatch: false) else { throw PackError.invalidPack }
+            // Installed packs must be named by code so the next scan finds them.
+            let target = directory.appendingPathComponent("\(pack.code).db")
             // Renaming after validation keeps a half-copied file out of the pack set.
             if FileManager.default.fileExists(atPath: target.path) {
                 try FileManager.default.removeItem(at: target)
