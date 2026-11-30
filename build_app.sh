@@ -57,8 +57,8 @@ SDKROOT="$SDK" swift build -c release
 APP="dist/Emmaus.app"
 BUNDLE_ID="com.btaylor.emmaus"
 DISPLAY_NAME="Emmaus"
-APP_VERSION="${EMMAUS_VERSION:-1.2.0}"
-APP_BUILD="${EMMAUS_BUILD:-3}"
+APP_VERSION="${EMMAUS_VERSION:-1.2.1}"
+APP_BUILD="${EMMAUS_BUILD:-4}"
 if [ "$NO_DB" = "1" ]; then
   # A build without the library cannot start. Keep it out of the path people
   # launch, and give it its own identifier so LaunchServices never picks it
