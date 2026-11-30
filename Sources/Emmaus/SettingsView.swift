@@ -27,6 +27,7 @@ struct SettingsView: View {
                 apiCard
                 pronunciationCard
                 packsCard
+                remindersCard
                 dataCard
                 aboutCard
                 Spacer(minLength: 30)
@@ -309,6 +310,84 @@ struct SettingsView: View {
             .buttonStyle(.plain)
         }
         .padding(.vertical, 3)
+    }
+
+    private var remindersCard: some View {
+        let t = app.theme
+        return card(
+            "Reminders",
+            subtitle: "A daily nudge, a verse for the day, or both. Scheduled on this Mac."
+        ) {
+            Toggle("Daily reading reminder", isOn: Binding(
+                get: { user.bool("reminders", false) },
+                set: { setReminder("reminders", $0) }
+            ))
+            .toggleStyle(EmmausToggleStyle(theme: t))
+            Toggle("Verse of the day", isOn: Binding(
+                get: { user.bool("verseOfDay", false) },
+                set: { setReminder("verseOfDay", $0) }
+            ))
+            .toggleStyle(EmmausToggleStyle(theme: t))
+            HStack {
+                Text("Time").font(.system(size: 11)).foregroundColor(t.ink)
+                Spacer()
+                DatePicker(
+                    "",
+                    selection: Binding(
+                        get: {
+                            Calendar.current.date(
+                                bySettingHour: user.int("reminderHour", 8),
+                                minute: user.int("reminderMinute", 0),
+                                second: 0,
+                                of: Date()
+                            ) ?? Date()
+                        },
+                        set: { date in
+                            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                            user.setSetting("reminderHour", parts.hour ?? 8)
+                            user.setSetting("reminderMinute", parts.minute ?? 0)
+                            app.syncReminders()
+                        }
+                    ),
+                    displayedComponents: .hourAndMinute
+                )
+                .labelsHidden()
+                .frame(width: 84)
+            }
+            HStack(spacing: 10) {
+                Button("Send a test") {
+                    let settings = app.reminderSettings()
+                    Task {
+                        let granted = await ReminderService.shared.requestAuthorization()
+                        if granted {
+                            ReminderService.shared.sendTest(settings)
+                        } else {
+                            app.toastMessage("Notifications are off for Emmaus in System Settings.")
+                        }
+                    }
+                }
+                .buttonStyle(SoftButtonStyle(theme: t))
+                Spacer()
+                Text("Two weeks are scheduled ahead; opening Emmaus refreshes them.")
+                    .font(.system(size: 9))
+                    .foregroundColor(t.secondary)
+            }
+        }
+    }
+
+    private func setReminder(_ key: String, _ on: Bool) {
+        user.setSetting(key, on)
+        if on {
+            Task {
+                let granted = await ReminderService.shared.requestAuthorization()
+                if !granted {
+                    app.toastMessage("Notifications are off for Emmaus in System Settings.")
+                }
+                app.syncReminders()
+            }
+        } else {
+            app.syncReminders()
+        }
     }
 
     private var packsCard: some View {

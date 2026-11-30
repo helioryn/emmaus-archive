@@ -162,6 +162,7 @@ struct PlansView: View {
                 if let day {
                     Button(complete ? "Completed" : "Mark Complete") {
                         user.setPlanDayComplete(plan.id, day.day, complete: !complete)
+                        app.syncReminders()
                     }
                     .buttonStyle(PrimaryButtonStyle(theme: t, tint: complete ? t.secondary : t.accent))
                 }

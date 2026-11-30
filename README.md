@@ -151,7 +151,7 @@ build.
 
 | | |
 |---|---|
-| **macOS** | Feature-complete beta. Reader, study desk, word study, notes, plans, search, TTS. |
+| **macOS** | Feature-complete beta. Reader, study desk, word study, notes, plans with reminders, search, packs, TTS. |
 | **Android** | Alpha. Reader, study sheet, word study, notes, plans with reminders, search, packs, Markdown export, tablet side panel. |
 | **iOS** | Not started. |
 | **Sync** | Not built. Personal data is local-only, exportable as JSON and Markdown. |

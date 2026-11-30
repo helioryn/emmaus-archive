@@ -3,7 +3,7 @@ import SwiftUI
 import AppKit
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case home, read, search, wordStudy, dictionary, topics, plans, notebook, settings
+    case home, read, search, wordStudy, dictionary, topics, plans, packs, notebook, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .dictionary: return "Dictionary"
         case .topics: return "Topics"
         case .plans: return "Reading Plans"
+        case .packs: return "Translations"
         case .notebook: return "Notebook"
         case .settings: return "Settings"
         }
@@ -27,6 +28,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .dictionary: return "text.book.closed"
         case .topics: return "list.bullet.rectangle"
         case .plans: return "calendar"
+        case .packs: return "shippingbox"
         case .notebook: return "square.and.pencil"
         case .settings: return "gearshape"
         }
@@ -149,6 +151,29 @@ final class AppState: ObservableObject {
         history = [current]
         historyIndex = 0
         loadChapter(keepSelection: true)
+        syncReminders()
+    }
+
+    /// Current reminder preferences plus the plan they refer to.
+    func reminderSettings() -> ReminderSettings {
+        let activeId = user.string("activePlan", "bible-year")
+        let definition = PlanLibrary.definitions.first { $0.id == activeId }
+            ?? PlanLibrary.definitions.first!
+        let completed = user.completedDays.filter { $0.hasPrefix("\(definition.id)#") }.count
+        return ReminderSettings(
+            planOn: user.bool("reminders", false),
+            verseOn: user.bool("verseOfDay", false),
+            hour: user.int("reminderHour", 8),
+            minute: user.int("reminderMinute", 0),
+            planName: definition.name,
+            planLength: definition.days,
+            completedDays: completed
+        )
+    }
+
+    /// Re-schedules the two weeks of notifications from current plan progress.
+    func syncReminders() {
+        ReminderService.shared.reschedule(reminderSettings())
     }
 
     // MARK: - Derived
@@ -515,6 +540,48 @@ final class AppState: ObservableObject {
     // MARK: - Translation packs
 
     var installedPackCount: Int { bible.packs?.count ?? 0 }
+
+    @Published var packCatalog: [RemotePack] = []
+    @Published var packCatalogLoading = false
+    @Published var packCatalogError: String?
+    @Published var downloadingPacks: Set<String> = []
+
+    func loadPackCatalog(force: Bool = false) {
+        if packCatalogLoading { return }
+        if !packCatalog.isEmpty && !force { return }
+        packCatalogLoading = true
+        packCatalogError = nil
+        Task {
+            do {
+                let packs = try await PackCatalog.fetch()
+                packCatalog = packs
+            } catch {
+                packCatalogError = error.localizedDescription
+            }
+            packCatalogLoading = false
+        }
+    }
+
+    func downloadPack(_ pack: RemotePack) {
+        guard !downloadingPacks.contains(pack.code), let packs = bible.packs else { return }
+        downloadingPacks.insert(pack.code)
+        Task {
+            do {
+                let file = try await PackCatalog.download(pack)
+                defer { try? FileManager.default.removeItem(at: file) }
+                _ = try await Task.detached(priority: .userInitiated) {
+                    try packs.install(from: file)
+                }.value
+                bible.reloadPacks()
+                objectWillChange.send()
+                toastMessage("Installed \(pack.code).")
+                if bible.isInstalled(translationCode) { loadChapter(keepSelection: true) }
+            } catch {
+                toastMessage("Could not install \(pack.code): \(error.localizedDescription)")
+            }
+            downloadingPacks.remove(pack.code)
+        }
+    }
 
     func importPacks(_ urls: [URL]) {
         guard let packs = bible.packs, !urls.isEmpty else { return }
