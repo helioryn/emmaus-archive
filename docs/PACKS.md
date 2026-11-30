@@ -75,6 +75,23 @@ The env overrides exist for development only; a downloaded app uses
 The splitter runs entirely in SQLite (`CREATE TABLE … ; INSERT … SELECT`), so it
 is fast and does not load the text into Python.
 
+## Hosting
+
+The packs are published as GitHub Release assets on the `packs-v1` tag:
+
+```
+https://github.com/helioryn/emmaus/releases/download/packs-v1/manifest.json
+https://github.com/helioryn/emmaus/releases/download/packs-v1/<CODE>.db
+```
+
+`manifest.json` carries the size, verse count and SHA-256 for every pack. The
+files are plain public URLs, so both apps can download them with no account and
+no server of ours. A future pack set gets a new tag (`packs-v2`); the manifest
+URL is the only constant the apps need.
+
+The core database is not hosted: it ships inside the app, or is produced locally
+by `tools/build_packs.py` for a core-only build.
+
 ## Runtime plan
 
 ### macOS (`BibleStore`)
