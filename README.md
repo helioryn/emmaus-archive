@@ -15,7 +15,7 @@ study desk — on your own device. No account. No ads. No subscription.
 [![Status](https://img.shields.io/badge/status-beta-orange.svg)](#project-status)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-[The library](#the-library) · [Screenshots](#screenshots) · [Download](#download) · [Contributing](CONTRIBUTING.md) · [Roadmap](#roadmap)
+[Website](https://helioryn.github.io/emmaus/) · [The library](#the-library) · [Screenshots](#screenshots) · [Download](#download) · [Contributing](CONTRIBUTING.md) · [Roadmap](#roadmap)
 
 </div>
 
