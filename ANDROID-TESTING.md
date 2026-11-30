@@ -131,6 +131,25 @@ keytool -genkeypair -keystore android/emmaus-testing.jks -alias emmaus \
 Use the same key for every build you install, or Android will refuse to update over
 the previous one. Play distribution uses Play App Signing, not this key.
 
+## Translation packs
+
+The build above bundles all 41 translations. A smaller build can carry only the
+core library (KJV, Hebrew, Greek and the reference data) and import the rest:
+
+```bash
+python3 tools/build_packs.py                       # dist/packs/core.db + <CODE>.db
+cp dist/packs/core.db android/app/src/main/assets/bible.db
+cd android && ./gradlew :app:assembleDebug
+```
+
+Then in the app: **Settings → Offline translations → Import packs**, and pick the
+`dist/packs/<CODE>.db` files you want. Packs are stored in the app's private
+`files/packs` directory; removing one deletes only that file. The translation
+menu marks anything not installed, and choosing it explains where to add it.
+
+Packs are data only — the same `verses` and `search` tables as the library — and
+are validated (schema, translation code, filename, verse count) before use.
+
 ## Known limits in this build
 
 - Only the 11 originally bundled Bibles are in the FTS index; the eBible additions use a
