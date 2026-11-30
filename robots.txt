@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://helioryn.github.io/emmaus/sitemap.xml

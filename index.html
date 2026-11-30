@@ -3,15 +3,235 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Emmaus</title>
+  <title>Emmaus — a free, offline study Bible for macOS and Android</title>
+  <meta name="description" content="41 offline Bibles, Hebrew and Greek word study, 344,000 cross-references, notes and reading plans. No account, no ads, no telemetry. Free and open source.">
+  <link rel="canonical" href="https://helioryn.github.io/emmaus/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Emmaus — Scripture, opened.">
+  <meta property="og:description" content="A free, offline study Bible for macOS and Android. 41 translations, original languages, 344,000 cross-references. No account, no ads, no telemetry.">
+  <meta property="og:url" content="https://helioryn.github.io/emmaus/">
+  <meta property="og:image" content="https://helioryn.github.io/emmaus/assets/x-hero.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Emmaus — Scripture, opened.">
+  <meta name="twitter:description" content="A free, offline study Bible for macOS and Android. 41 translations, original languages, 344,000 cross-references.">
+  <meta name="twitter:image" content="https://helioryn.github.io/emmaus/assets/x-hero.jpg">
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-           background: #f4efe5; color: #2a2620;
-           font: 16px/1.6 ui-serif, Georgia, "Times New Roman", serif; }
-    a { color: #8a6d3b; }
+    :root {
+      --paper: #f4efe5;
+      --paper-2: #ece4d5;
+      --ink: #2a2620;
+      --muted: #6f6552;
+      --accent: #8a6d3b;
+      --line: #ddd2bf;
+      --dark: #1d1a15;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.65 ui-serif, Georgia, "Times New Roman", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); }
+    img { max-width: 100%; display: block; }
+    .wrap { width: min(1080px, 92vw); margin: 0 auto; }
+    header.site {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; color: var(--ink); }
+    .brand strong { font-size: 24px; letter-spacing: -.02em; }
+    .brand span { font: 600 10px/1 ui-sans-serif, system-ui; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+    nav a { font: 500 13px/1 ui-sans-serif, system-ui; color: var(--muted); text-decoration: none; margin-left: 20px; }
+    nav a:hover { color: var(--ink); }
+    .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; padding: 64px 0 48px; }
+    .eyebrow { font: 600 11px/1 ui-sans-serif, system-ui; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin: 0 0 18px; }
+    h1 { font-size: clamp(48px, 7vw, 84px); line-height: .95; letter-spacing: -.045em; margin: 0 0 18px; font-weight: 600; }
+    .lede { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.5; color: var(--ink); margin: 0 0 14px; max-width: 34ch; }
+    .sub { color: var(--muted); margin: 0 0 28px; max-width: 46ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .button {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--ink); color: var(--paper); text-decoration: none;
+      font: 600 13.5px/1 ui-sans-serif, system-ui; padding: 14px 18px; border-radius: 10px;
+    }
+    .button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .button:hover { opacity: .9; }
+    .meta { font: 400 11.5px/1.5 ui-sans-serif, system-ui; color: var(--muted); margin-top: 16px; }
+    .hero-shot { position: relative; }
+    .hero-shot img { border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 24px 60px -30px rgba(42, 38, 32, .5); }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 8px 0 64px; }
+    .stat { background: var(--paper); padding: 18px; }
+    .stat b { display: block; font-size: 24px; letter-spacing: -.02em; }
+    .stat span { font: 400 11px/1.4 ui-sans-serif, system-ui; color: var(--muted); }
+    section { padding: 56px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.03em; margin: 0 0 10px; font-weight: 600; }
+    .section-lede { color: var(--muted); max-width: 62ch; margin: 0 0 30px; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .feature { border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: #f8f4ec; }
+    .feature h3 { margin: 0 0 6px; font-size: 17px; letter-spacing: -.01em; }
+    .feature p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .shots { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; align-items: start; }
+    .shot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--dark); }
+    .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .shot.tall img { object-fit: cover; }
+    .download-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .download {
+      border: 1px solid var(--line); border-radius: 12px; padding: 22px; background: #f8f4ec;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .download h3 { margin: 0; font-size: 20px; }
+    .download p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+    .download .button { align-self: flex-start; }
+    .note { color: var(--muted); font-size: 12.5px; }
+    code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--paper-2); padding: 2px 5px; border-radius: 4px; }
+    pre { background: var(--dark); color: #f4efe5; padding: 16px; border-radius: 10px; overflow-x: auto; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    footer.site { border-top: 1px solid var(--line); padding: 34px 0 54px; color: var(--muted); font-size: 12.5px; }
+    footer.site .wrap { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+    .glory { text-align: center; font-style: italic; margin-top: 26px; color: var(--muted); }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; gap: 30px; padding-top: 40px; }
+      .features { grid-template-columns: 1fr 1fr; }
+      .shots { grid-template-columns: 1fr 1fr; }
+      .shots .shot:first-child { grid-column: 1 / -1; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      nav a { margin-left: 12px; font-size: 12px; }
+      .features, .download-grid, .shots { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
   </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Emmaus",
+    "applicationCategory": "ReferenceApplication",
+    "operatingSystem": "macOS 14+, Android 8+",
+    "description": "A free, offline study Bible with 41 translations, Hebrew and Greek word study, 344,000 cross-references, notes and reading plans. No account, ads, or telemetry.",
+    "url": "https://helioryn.github.io/emmaus/",
+    "downloadUrl": "https://github.com/helioryn/emmaus/releases/download/v1.3.3-android/Emmaus-1.3.3.apk",
+    "softwareVersion": "1.3.3",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "codeRepository": "https://github.com/helioryn/emmaus"
+  }
+  </script>
 </head>
 <body>
-  <p><a href="privacy/">Emmaus privacy policy</a></p>
+<div class="wrap">
+  <header class="site">
+    <a class="brand" href="/emmaus/"><strong>Emmaus</strong><span>Scripture, opened</span></a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#macos">macOS</a>
+      <a href="https://github.com/helioryn/emmaus">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top:0; padding-bottom: 24px;">
+      <div>
+        <p class="eyebrow">Free · Offline · Open source</p>
+        <h1>Scripture,<br>opened.</h1>
+        <p class="lede">A study Bible that lives entirely on your device.</p>
+        <p class="sub">41 public-domain translations. The Hebrew and Greek behind every word. 344,000 cross-references, commentary, notes and reading plans. No account, no ads, no subscription.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/helioryn/emmaus/releases/download/v1.3.3-android/Emmaus-1.3.3.apk">Download for Android</a>
+          <a class="button secondary" href="https://github.com/helioryn/emmaus/releases/download/v1.3.3-android/Emmaus-1.3.3-core.apk">63 MB core build</a>
+          <a class="button secondary" href="https://github.com/helioryn/emmaus">Source on GitHub</a>
+        </div>
+        <p class="meta">Android 8+ · macOS 14+ · GPL-3.0 · API.Bible key optional for NIV/NASB/NKJV</p>
+      </div>
+      <div class="hero-shot">
+        <img src="assets/desktop-study.jpg" alt="Emmaus on macOS: John 1 beside a study panel of cross-references and commentary" width="1320" height="880">
+      </div>
+    </section>
+
+    <div class="stats">
+      <div class="stat"><b>41</b><span>offline translations</span></div>
+      <div class="stat"><b>1.19M</b><span>verses on device</span></div>
+      <div class="stat"><b>344k</b><span>ranked cross-references</span></div>
+      <div class="stat"><b>0</b><span>accounts, ads, telemetry</span></div>
+    </div>
+
+    <section id="features">
+      <h2>A study desk, not a verse-of-the-day.</h2>
+      <p class="section-lede">Open a chapter and the reference material is one tap away. The library is local, so it works on a plane, in a basement, or wherever the signal isn't.</p>
+      <div class="features">
+        <div class="feature"><h3>Original languages</h3><p>Hebrew and Greek word by word, with Strong's numbers, morphology and a lexicon. Tap a word for every other occurrence.</p></div>
+        <div class="feature"><h3>Cross-references</h3><p>344,000 ranked references from openbible.info, plus Matthew Henry, Jamieson-Fausset-Brown, Geneva, Scofield and Tyndale notes.</p></div>
+        <div class="feature"><h3>Search every word</h3><p>Quoted phrases, <code>AND</code>/<code>OR</code>, prefixes and Strong's numbers. Hebrew points and Greek accents are optional.</p></div>
+        <div class="feature"><h3>Reading plans</h3><p>Bible in a year, New Testament in 90 days, Gospels in 60, Psalms &amp; Proverbs in 31, Paul in 30, Wisdom in 30. Daily reminders.</p></div>
+        <div class="feature"><h3>Your notes stay yours</h3><p>Notes, highlights, bookmarks and history in local storage. Export as JSON or Markdown. No sync, no server, no account.</p></div>
+        <div class="feature"><h3>Native on both</h3><p>SwiftUI on the Mac, Kotlin and Compose on Android. No Electron, no web view, no shared runtime.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>41 translations, 3.7 MB at a time.</h2>
+      <p class="section-lede">The full Android build bundles all 41 Bibles. The core build starts with KJV, Hebrew, Greek and the reference library; add the translations you read as packs.</p>
+      <div class="shots">
+        <div class="shot"><img src="assets/desktop-study.jpg" alt="The macOS reader with the study panel open" loading="lazy"></div>
+        <div class="shot tall"><img src="assets/android-reader.jpg" alt="The Android reader showing John 1 in the KJV" loading="lazy"></div>
+        <div class="shot tall"><img src="assets/android-search.jpg" alt="Search results in Emmaus for Android" loading="lazy"></div>
+      </div>
+    </section>
+
+    <section id="download">
+      <h2>Download</h2>
+      <p class="section-lede">Sideload the APK. Play closed testing is in progress; the GitHub build is the current one. macOS builds from source.</p>
+      <div class="download-grid">
+        <div class="download">
+          <h3>Android — full</h3>
+          <p>All 41 translations bundled. ~141 MB. Android 8.0+.</p>
+          <a class="button" href="https://github.com/helioryn/emmaus/releases/download/v1.3.3-android/Emmaus-1.3.3.apk">Download APK</a>
+        </div>
+        <div class="download">
+          <h3>Android — core</h3>
+          <p>KJV, Hebrew, Greek and the reference library. ~63 MB, plus packs.</p>
+          <a class="button" href="https://github.com/helioryn/emmaus/releases/download/v1.3.3-android/Emmaus-1.3.3-core.apk">Download core APK</a>
+        </div>
+      </div>
+      <p class="note" style="margin-top:16px">Previous versions on <a href="https://github.com/helioryn/emmaus/releases">Releases</a>. Translation packs on the <a href="https://github.com/helioryn/emmaus/releases/tag/packs-v1">packs-v1 release</a>.</p>
+    </section>
+
+    <section id="macos">
+      <h2>macOS</h2>
+      <p class="section-lede">The Mac app is a native SwiftUI build with the same library and a docked study panel. A notarized DMG needs an Apple Developer account; until then, build it locally.</p>
+<pre>git clone https://github.com/helioryn/emmaus.git
+cd emmaus
+bash tools_download.sh
+python3 tools/import_bible.py
+python3 tools/import_free_bibles.py
+bash build_app.sh
+open dist/Emmaus.app</pre>
+      <p class="note">See <a href="https://github.com/helioryn/emmaus/blob/main/docs/RELEASE-macOS.md">RELEASE-macOS.md</a> for signing and notarization.</p>
+    </section>
+
+    <section>
+      <h2>Free, and it stays free.</h2>
+      <p class="section-lede">The code is GPL-3.0, so forks stay free. The name and icon are not part of that license; forks must use their own. Scripture and reference data carry their own terms, documented in the repository.</p>
+      <div class="actions">
+        <a class="button secondary" href="https://github.com/helioryn/emmaus/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a class="button secondary" href="https://github.com/helioryn/emmaus/blob/main/DATA-LICENSES.md">Data licenses</a>
+        <a class="button secondary" href="privacy/">Privacy</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <span>Emmaus · a Helioryn project</span>
+      <span><a href="https://github.com/helioryn/emmaus">github.com/helioryn/emmaus</a></span>
+    </div>
+    <p class="glory">Soli Deo gloria.</p>
+  </footer>
+</div>
 </body>
 </html>
