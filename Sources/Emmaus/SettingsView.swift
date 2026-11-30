@@ -338,6 +338,12 @@ struct SettingsView: View {
                     .buttonStyle(SoftButtonStyle(theme: t))
                 Button("Rescan") { app.reloadPacks() }
                     .buttonStyle(SoftButtonStyle(theme: t))
+                Button("Browse packs") {
+                    if let url = URL(string: "https://github.com/helioryn/emmaus/releases/tag/packs-v1") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                .buttonStyle(SoftButtonStyle(theme: t))
                 Spacer()
                 Text("\(app.installedPackCount) packs")
                     .font(.system(size: 9.5))

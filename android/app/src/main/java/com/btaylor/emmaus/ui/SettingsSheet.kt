@@ -278,10 +278,15 @@ fun SettingsSheet(vm: AppViewModel) {
                 OutlinedButton(onClick = { packPicker.launch(arrayOf("*/*")) }) {
                     Text("Import packs", fontSize = 10.5.sp)
                 }
-                if (vm.installedPacks.isNotEmpty()) {
-                    OutlinedButton(onClick = { /* packs live in app storage; shown below */ }) {
-                        Text("${vm.installedPacks.size} imported", fontSize = 10.5.sp)
-                    }
+                OutlinedButton(onClick = {
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/helioryn/emmaus/releases/tag/packs-v1")
+                        )
+                    )
+                }) {
+                    Text("Browse packs", fontSize = 10.5.sp)
                 }
             }
             vm.installedPacks.forEach { code ->
