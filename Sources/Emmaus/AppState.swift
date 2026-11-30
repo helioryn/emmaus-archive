@@ -491,11 +491,12 @@ final class AppState: ObservableObject {
         let token = searchToken
         let translation = searchTranslation
         let scope = searchScope
+        let bible = self.bible
         isSearching = true
         hasSearched = true
         user.addSearchHistory(q)
         DispatchQueue.global(qos: .userInitiated).async {
-            let hits = self.bible.search(q, translation: translation, scope: scope)
+            let hits = bible.search(q, translation: translation, scope: scope)
             DispatchQueue.main.async {
                 guard self.searchToken == token else { return }
                 self.searchResults = hits
@@ -513,25 +514,30 @@ final class AppState: ObservableObject {
 
     // MARK: - Translation packs
 
-    var installedPackCount: Int { bible.packs?.packs.count ?? 0 }
+    var installedPackCount: Int { bible.packs?.count ?? 0 }
 
     func importPacks(_ urls: [URL]) {
-        guard let packs = bible.packs else { return }
-        var imported: [String] = []
-        var failures: [String] = []
-        for url in urls {
-            do {
-                imported.append(try packs.install(from: url))
-            } catch {
-                failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+        guard let packs = bible.packs, !urls.isEmpty else { return }
+        toastMessage("Importing \(urls.count) pack\(urls.count == 1 ? "" : "s")…")
+        DispatchQueue.global(qos: .userInitiated).async {
+            var imported: [String] = []
+            var failure: String?
+            for url in urls {
+                do {
+                    imported.append(try packs.install(from: url))
+                } catch {
+                    failure = "\(url.lastPathComponent): \(error.localizedDescription)"
+                }
             }
-        }
-        bible.reloadPacks()
-        objectWillChange.send()
-        if failures.isEmpty {
-            toastMessage("Imported \(imported.count) translation\(imported.count == 1 ? "" : "s").")
-        } else {
-            toastMessage("Imported \(imported.count). \(failures.first ?? "")")
+            DispatchQueue.main.async {
+                self.bible.reloadPacks()
+                self.objectWillChange.send()
+                if let failure {
+                    self.toastMessage("Imported \(imported.count). \(failure)")
+                } else {
+                    self.toastMessage("Imported \(imported.count) translation\(imported.count == 1 ? "" : "s").")
+                }
+            }
         }
     }
 

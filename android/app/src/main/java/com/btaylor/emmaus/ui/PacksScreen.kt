@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.btaylor.emmaus.AppViewModel
@@ -105,7 +106,8 @@ fun PacksScreen(vm: AppViewModel) {
 @Composable
 private fun PackRow(vm: AppViewModel, pack: RemotePack) {
     val c = Emmaus.colors
-    val installed = vm.installedPacks.contains(pack.code)
+    val packInstalled = vm.installedPacks.contains(pack.code)
+    val bundled = !packInstalled && vm.isPackInstalled(pack.code)
     val progress = vm.downloadProgress[pack.code]
     Row(
         Modifier
@@ -119,10 +121,22 @@ private fun PackRow(vm: AppViewModel, pack: RemotePack) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(pack.code, color = c.accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(7.dp))
-                Text(pack.name, color = c.ink, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                if (installed) {
+                Text(
+                    pack.name,
+                    color = c.ink,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (packInstalled || bundled) {
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.CheckCircle, contentDescription = "Installed", tint = c.accent, modifier = Modifier.width(13.dp))
+                    Icon(
+                        Icons.Filled.CheckCircle,
+                        contentDescription = if (packInstalled) "Installed" else "Bundled",
+                        tint = c.accent,
+                        modifier = Modifier.width(13.dp)
+                    )
                 }
             }
             Spacer(Modifier.height(3.dp))
@@ -141,15 +155,19 @@ private fun PackRow(vm: AppViewModel, pack: RemotePack) {
                         modifier = Modifier.padding(top = 3.dp)
                     )
                 }
-                else -> Text(pack.sizeLabel, color = c.muted, fontSize = 9.5.sp)
+                else -> Text(
+                    if (bundled) "Bundled with this build" else pack.sizeLabel,
+                    color = c.muted,
+                    fontSize = 9.5.sp
+                )
             }
         }
         Spacer(Modifier.width(10.dp))
-        if (installed) {
+        if (packInstalled) {
             IconButton(onClick = { vm.removePack(pack.code) }) {
                 Icon(Icons.Outlined.Delete, contentDescription = "Remove ${pack.name}", tint = c.muted)
             }
-        } else if (progress == null) {
+        } else if (!bundled && progress == null) {
             OutlinedButton(onClick = { vm.downloadPack(pack) }, shape = RoundedCornerShape(8.dp)) {
                 Text("Download", fontSize = 10.5.sp)
             }

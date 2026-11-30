@@ -83,9 +83,19 @@ class UserStore(context: Context) {
                 root.put("history", JSONObject(history.toMap() as Map<*, *>))
                 root.put("activityDays", JSONObject(activityDays.toMap() as Map<*, *>))
                 root.put("planDays", JSONObject(planDays.toMap() as Map<*, *>))
-                file.writeText(root.toString())
+                writeAtomically(root.toString())
             } catch (_: Exception) {
             }
+        }
+    }
+
+    /** Write + rename, so a crash mid-save cannot truncate the only copy. */
+    private fun writeAtomically(text: String) {
+        val temp = File(file.parentFile, "${file.name}.tmp")
+        temp.writeText(text)
+        if (!temp.renameTo(file)) {
+            temp.copyTo(file, overwrite = true)
+            temp.delete()
         }
     }
 

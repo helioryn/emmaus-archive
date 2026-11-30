@@ -6,14 +6,16 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 
 data class RemotePack(
     val code: String,
     val name: String,
+    val file: String,
     val bytes: Long,
     val sha256: String
 ) {
-    val sizeLabel: String get() = String.format("%.1f MB", bytes / 1048576.0)
+    val sizeLabel: String get() = String.format(Locale.getDefault(), "%.1f MB", bytes / 1048576.0)
 }
 
 /** Reads the hosted pack manifest and downloads files with a SHA-256 check. */
@@ -36,6 +38,7 @@ object PackCatalog {
             out += RemotePack(
                 code = code,
                 name = o.optString("name", code),
+                file = file,
                 bytes = o.optLong("bytes", 0),
                 sha256 = o.optString("sha256")
             )
@@ -44,7 +47,7 @@ object PackCatalog {
     }
 
     fun download(pack: RemotePack, target: File, onProgress: (Float) -> Unit): File {
-        val url = "https://github.com/helioryn/emmaus/releases/download/packs-v1/${pack.code}.db"
+        val url = "https://github.com/helioryn/emmaus/releases/download/packs-v1/${pack.file}"
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 30_000
@@ -85,6 +88,9 @@ object PackCatalog {
             }
             onProgress(1f)
             target
+        } catch (e: Exception) {
+            target.delete()
+            throw e
         } finally {
             conn.disconnect()
         }

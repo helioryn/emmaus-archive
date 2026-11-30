@@ -313,7 +313,7 @@ struct SettingsView: View {
 
     private var packsCard: some View {
         let t = app.theme
-        let installed = app.bible.packs?.packs.values.sorted { $0.code < $1.code } ?? []
+        let installed = app.bible.packs?.installed() ?? []
         let local = app.bible.translations.filter { !$0.isRemote }
         let missing = local.filter { app.bible.needsPack($0.code) }
         return card(

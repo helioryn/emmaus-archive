@@ -13,10 +13,10 @@ struct TranslationPack {
 ///
 /// A pack is trusted only if its `meta` table declares schema 1 and a
 /// translation code. The core database has no `translation` key and is skipped.
-final class PackStore {
+final class PackStore: @unchecked Sendable {
     let directory: URL
-    private(set) var packs: [String: TranslationPack] = [:]
-    private(set) var lastError: String?
+    private var packs: [String: TranslationPack] = [:]
+    private let lock = NSLock()
 
     init(directory: URL) {
         self.directory = directory
@@ -24,15 +24,38 @@ final class PackStore {
     }
 
     func database(for code: String) -> Database? {
-        packs[code]?.db
+        lock.lock()
+        defer { lock.unlock() }
+        return packs[code]?.db
     }
 
     func isInstalled(_ code: String) -> Bool {
-        packs[code] != nil
+        lock.lock()
+        defer { lock.unlock() }
+        return packs[code] != nil
+    }
+
+    func installed() -> [TranslationPack] {
+        lock.lock()
+        defer { lock.unlock() }
+        return packs.values.sorted { $0.code < $1.code }
+    }
+
+    var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return packs.count
+    }
+
+    func codes() -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return packs.keys.sorted()
     }
 
     func reload() {
-        lastError = nil
+        lock.lock()
+        defer { lock.unlock() }
         var found: [String: TranslationPack] = [:]
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let files = (try? FileManager.default.contentsOfDirectory(
@@ -72,6 +95,8 @@ final class PackStore {
     /// Copies a downloaded pack into the directory after validating it.
     @discardableResult
     func install(from source: URL) throws -> String {
+        lock.lock()
+        defer { lock.unlock() }
         guard source.pathExtension.lowercased() == "db" else {
             throw PackError.notADatabase
         }
@@ -97,6 +122,8 @@ final class PackStore {
     }
 
     func remove(_ code: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
         guard let pack = packs[code] else { return }
         packs.removeValue(forKey: code)
         try FileManager.default.removeItem(at: pack.url)

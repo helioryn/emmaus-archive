@@ -100,7 +100,6 @@ struct DictionaryView: View {
     }
 
     private var letterBar: some View {
-        let t = app.theme
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 2) {
                 letterButton("All", "")

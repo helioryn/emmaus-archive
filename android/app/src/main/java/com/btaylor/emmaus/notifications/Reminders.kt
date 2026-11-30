@@ -19,6 +19,8 @@ import com.btaylor.emmaus.MainActivity
 import com.btaylor.emmaus.R
 import com.btaylor.emmaus.data.PlanLibrary
 import com.btaylor.emmaus.data.UserStore
+import org.json.JSONObject
+import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -79,22 +81,48 @@ object Reminders {
     }
 
     fun notifyNow(context: Context) {
-        val user = UserStore(context)
-        val definition = PlanLibrary.definition(user.setting("activePlan", "bible-year"))
-            ?: PlanLibrary.definitions.first()
-        val done = user.completedPlanDays(definition.id)
-        val planOn = user.boolSetting("reminders", false)
-        val verseOn = user.boolSetting("verseOfDay", false)
-        if (!planOn && !verseOn) return
+        val snapshot = Snapshot.read(context)
+        if (!snapshot.planOn && !snapshot.verseOn) return
 
-        val title = if (planOn) "Day ${done + 1} of ${definition.name}" else "Verse for today"
+        val definition = PlanLibrary.definition(snapshot.planId) ?: PlanLibrary.definitions.first()
+        val day = minOf(snapshot.completed + 1, definition.days)
         val verse = DailyVerses.today()
+        val title = if (snapshot.planOn) "Day $day of ${definition.name}" else "Verse for today"
         val text = when {
-            verseOn && planOn -> "${verse.reference} — ${verse.text}"
-            verseOn -> "${verse.reference} — ${verse.text}"
-            else -> "${done} of ${definition.days} days done. Continue where you left off."
+            snapshot.verseOn -> "${verse.reference} — ${verse.text}"
+            snapshot.completed >= definition.days ->
+                "Plan complete. Pick the next one in Plans whenever you are ready."
+            else -> "${snapshot.completed} of ${definition.days} days done. Continue where you left off."
         }
         post(context, title, text)
+    }
+
+    /** Reads only what a notification needs, without opening the full user store. */
+    private data class Snapshot(
+        val planOn: Boolean,
+        val verseOn: Boolean,
+        val planId: String,
+        val completed: Int
+    ) {
+        companion object {
+            fun read(context: Context): Snapshot {
+                val root = runCatching {
+                    JSONObject(File(context.filesDir, "user.json").readText())
+                }.getOrNull()
+                val settings = root?.optJSONObject("settings")
+                val planId = settings?.optString("activePlan")?.takeIf { it.isNotBlank() } ?: "bible-year"
+                val completed = root?.optJSONObject("planDays")?.keys()
+                    ?.asSequence()
+                    ?.count { it.startsWith("$planId:") }
+                    ?: 0
+                return Snapshot(
+                    planOn = settings?.optString("reminders") == "1",
+                    verseOn = settings?.optString("verseOfDay") == "1",
+                    planId = planId,
+                    completed = completed
+                )
+            }
+        }
     }
 
     fun post(context: Context, title: String, text: String) {
@@ -115,7 +143,7 @@ object Reminders {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -127,7 +155,6 @@ object Reminders {
     }
 
     private fun createChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(CHANNEL, "Daily reading", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "A reading-plan reminder and a verse for the day."

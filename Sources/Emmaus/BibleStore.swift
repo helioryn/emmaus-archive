@@ -34,16 +34,15 @@ final class BibleStore {
         return !t.isRemote && !isInstalled(code)
     }
 
-    var installedPackCodes: [String] {
-        (packs?.packs.keys.sorted() ?? [])
-    }
-
     /// Re-scan the packs directory after an import or removal.
     func reloadPacks() {
         packs?.reload()
         indexLock.lock()
         indexedTranslations.removeAll()
         indexLock.unlock()
+        plainLock.lock()
+        plainCorpora.removeAll()
+        plainLock.unlock()
     }
 
     private func loadMetadata() {
@@ -706,3 +705,7 @@ enum SearchScope: Hashable {
         }
     }
 }
+
+// The store is read-only after init apart from pack reloads, and those paths are
+// locked (indexLock, plainLock, PackStore dictionary). Searches run off-main.
+extension BibleStore: @unchecked Sendable {}

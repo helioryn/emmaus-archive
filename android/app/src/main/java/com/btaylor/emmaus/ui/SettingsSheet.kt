@@ -69,11 +69,17 @@ fun SettingsSheet(vm: AppViewModel) {
     val c = Emmaus.colors
     val context = LocalContext.current
     var exportOpen by remember { mutableStateOf(false) }
+    var pendingTest by remember { mutableStateOf(false) }
     val packPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         vm.importPacks(uris)
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) vm.toast = "Notifications are off for Emmaus in system settings."
+        if (!granted) {
+            vm.toast = "Notifications are off for Emmaus in system settings."
+        } else if (pendingTest) {
+            pendingTest = false
+            Reminders.notifyNow(context)
+        }
     }
     fun ensureNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -285,7 +291,6 @@ fun SettingsSheet(vm: AppViewModel) {
                         vm.user.setSetting("reminders", on)
                         if (on) ensureNotificationPermission()
                         Reminders.schedule(context)
-                        if (!on && !vm.user.boolSetting("verseOfDay", false)) return@Switch
                     }
                 )
             }
@@ -319,10 +324,22 @@ fun SettingsSheet(vm: AppViewModel) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    ensureNotificationPermission()
-                    Reminders.notifyNow(context)
-                }) { Text("Send a test", fontSize = 10.5.sp) }
+                val remindersOn = vm.user.boolSetting("reminders", false) ||
+                    vm.user.boolSetting("verseOfDay", false)
+                OutlinedButton(
+                    enabled = remindersOn,
+                    onClick = {
+                        val granted = Build.VERSION.SDK_INT < 33 ||
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            Reminders.notifyNow(context)
+                        } else {
+                            pendingTest = true
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                ) { Text("Send a test", fontSize = 10.5.sp) }
             }
             Text(
                 "Reminders are scheduled on this device only. Nothing is sent to a server.",

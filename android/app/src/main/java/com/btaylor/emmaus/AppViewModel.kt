@@ -156,6 +156,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var downloadProgress by mutableStateOf<Map<String, Float>>(emptyMap())
         private set
+    private val downloadLock = Any()
 
     val activeTranslation: Translation
         get() = bible.translation(translationCode) ?: bible.translations.first()
@@ -231,20 +232,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun downloadPack(pack: RemotePack) {
-        if (downloadProgress.containsKey(pack.code)) return
-        downloadProgress = downloadProgress + (pack.code to 0f)
+        synchronized(downloadLock) {
+            if (downloadProgress.containsKey(pack.code)) return
+            downloadProgress = downloadProgress + (pack.code to 0f)
+        }
         viewModelScope.launch {
             val target = File(getApplication<Application>().cacheDir, "${pack.code}.db")
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     PackCatalog.download(pack, target) { fraction ->
-                        downloadProgress = downloadProgress + (pack.code to fraction)
+                        synchronized(downloadLock) {
+                            downloadProgress = downloadProgress + (pack.code to fraction)
+                        }
                     }
                 }
             }
             val downloaded = result.getOrNull()
             if (downloaded == null) {
-                downloadProgress = downloadProgress - pack.code
+                synchronized(downloadLock) { downloadProgress = downloadProgress - pack.code }
                 toast = "Download failed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
                 return@launch
             }
@@ -252,7 +257,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { bible.installPack(downloaded, pack.name) }
             }
             downloaded.delete()
-            downloadProgress = downloadProgress - pack.code
+            synchronized(downloadLock) { downloadProgress = downloadProgress - pack.code }
             if (installed.isSuccess) {
                 bible.reloadPacks()
                 refreshPacks()
