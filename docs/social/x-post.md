@@ -1,5 +1,7 @@
 # X / Twitter posts
 
+Primary link to use in posts: **https://helioryn.github.io/emmaus/** (repo: github.com/helioryn/emmaus).
+
 Copy, images, and alt text for announcing Emmaus. The hero image is
 `docs/screenshots/x-hero.jpg` (1800×1013, 16:9). Attach the files — pasting a URL
 does not put an image in a post.
