@@ -94,7 +94,8 @@ hosting (already done).
 - **Android sideload:** implemented in 1.5.0 — GitHub release check, download,
   signature/version verification, system installer.
 - **Android Play:** Play In-App Updates once the closed test exists.
-- **macOS:** Sparkle with a signed appcast. **S–M.** Depends on notarization.
+- **macOS:** implemented with Sparkle 2 and a signed appcast on Pages; still
+  needs notarization (P0.3) before public use.
 
 Without the macOS updater, Mac users stay on old releases.
 

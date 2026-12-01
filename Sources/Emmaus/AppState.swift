@@ -73,6 +73,7 @@ final class AppState: ObservableObject {
     let user: UserStore
     let speech: SpeechService
     var api: APIBibleClient
+    let updater = Updater()
 
     @Published var section: AppSection = .read
     @Published var showBookOverview = false
@@ -154,6 +155,12 @@ final class AppState: ObservableObject {
         loadChapter(keepSelection: true)
         syncReminders()
         showOnboarding = !self.user.bool("onboarded", false)
+
+        if ProcessInfo.processInfo.environment["EMMAUS_CHECK_UPDATES"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                self?.updater.checkForUpdates()
+            }
+        }
     }
 
     /// Current reminder preferences plus the plan they refer to.

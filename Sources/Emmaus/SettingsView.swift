@@ -28,6 +28,7 @@ struct SettingsView: View {
                 pronunciationCard
                 packsCard
                 remindersCard
+                updateCard
                 dataCard
                 aboutCard
                 Spacer(minLength: 30)
@@ -464,6 +465,21 @@ struct SettingsView: View {
         }
         if panel.runModal() == .OK {
             app.importPacks(panel.urls)
+        }
+    }
+
+    private var updateCard: some View {
+        let t = app.theme
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4"
+        return card("Updates", subtitle: "Emmaus \(version) · checks daily, no account required.") {
+            HStack(spacing: 10) {
+                Button("Check for updates") { app.updater.checkForUpdates() }
+                    .buttonStyle(SoftButtonStyle(theme: t))
+                Spacer()
+                Text("Updates are signed and verified before macOS installs them.")
+                    .font(.system(size: 9))
+                    .foregroundColor(t.secondary)
+            }
         }
     }
 

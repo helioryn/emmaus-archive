@@ -52,13 +52,18 @@ else
   [ -n "${SDK:-}" ] || { echo "No usable macOS SDK found. Set EMMAUS_SDK." >&2; exit 1; }
   echo "Using SDK: $SDK"
 fi
-SDKROOT="$SDK" swift build -c release
+SPARKLE_DIR="$(bash tools/ensure_sparkle.sh)"
+SDKROOT="$SDK" swift build -c release \
+  -Xswiftc -F -Xswiftc "$SPARKLE_DIR" \
+  -Xlinker -F -Xlinker "$SPARKLE_DIR" \
+  -Xlinker -framework -Xlinker Sparkle \
+  -Xlinker -rpath -Xlinker "@executable_path/../Frameworks"
 
 APP="dist/Emmaus.app"
 BUNDLE_ID="com.btaylor.emmaus"
 DISPLAY_NAME="Emmaus"
-APP_VERSION="${EMMAUS_VERSION:-1.4.0}"
-APP_BUILD="${EMMAUS_BUILD:-9}"
+APP_VERSION="${EMMAUS_VERSION:-1.5.0}"
+APP_BUILD="${EMMAUS_BUILD:-10}"
 if [ "$NO_DB" = "1" ]; then
   # A build without the library cannot start. Keep it out of the path people
   # launch, and give it its own identifier so LaunchServices never picks it
@@ -70,6 +75,9 @@ fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 rm -f "$APP/Contents/Resources/bible.db"
 cp .build/release/Emmaus "$APP/Contents/MacOS/Emmaus"
+mkdir -p "$APP/Contents/Frameworks"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework"
+cp -R "$SPARKLE_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 if [ "$NO_DB" = "1" ]; then
   echo "Skipping bible.db (--no-db). This build is for inspection only."
 else
@@ -100,6 +108,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>SUFeedURL</key><string>https://helioryn.github.io/emmaus/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>FlvZfJ0qNItraJW1s7iAqOjSx9f2BXtSl0gmzDsnt7s=</string>
+  <key>SUEnableAutomaticChecks</key><true/>
+  <key>SUAllowsAutomaticUpdates</key><true/>
+  <key>SUScheduledCheckInterval</key><integer>86400</integer>
 </dict>
 </plist>
 PLIST

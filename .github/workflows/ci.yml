@@ -26,7 +26,7 @@ jobs:
         run: bash build_app.sh --no-db
 
       - name: Unit tests
-        run: swift test
+        run: bash tools/test_swift.sh
 
       - name: Verify the bundle
         run: |

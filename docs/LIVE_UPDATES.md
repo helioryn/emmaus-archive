@@ -41,12 +41,24 @@ GitHub APK has a different certificate, so it would be rejected by design.
 - Android may block background downloads on metered connections depending on the
   system; the check itself is tiny.
 
-## macOS
+## macOS (Sparkle 2)
 
-Not implemented. A reliable in-place updater (Sparkle 2) needs a notarized app,
-a signed appcast feed and an EdDSA key. Until the Developer ID pipeline is active
-(`docs/RELEASE-macOS.md`), macOS users update by downloading a new build. This is
-tracked as P1.5 and depends on P0.3.
+The app embeds Sparkle 2 and checks `https://helioryn.github.io/emmaus/appcast.xml`
+daily. Updates are EdDSA-signed; the public key is in `Info.plist`
+(`SUPublicEDKey`). “Check for Updates…” is in the app menu and Settings → Updates.
+
+- The Sparkle release zip is downloaded and checksum-verified by
+  `tools/ensure_sparkle.sh`, then embedded by `build_app.sh`.
+- The appcast is generated with Sparkle’s `generate_appcast` from the DMG and
+  published on the `gh-pages` branch.
+- The private signing key lives in the login keychain (Sparkle account
+  `ed25519`); an exported copy must be backed up securely and never committed.
+- The DMG is ad-hoc signed today. Sparkle can deliver the update, but **new
+  installs still need notarization** (P0.3) to pass Gatekeeper. Treat this as
+  update plumbing ready for the Developer ID build, not a public channel yet.
+- A check ran on this machine (`SULastCheckTime` was recorded); the update dialog
+  and replacement were not observed because a full-screen app occupies the
+  current Space.
 
 ## Testing
 

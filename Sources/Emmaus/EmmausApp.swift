@@ -35,6 +35,8 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .appInfo) {
             Divider()
+            Button("Check for Updates…") { app.updater.checkForUpdates() }
+            Divider()
             Button("Go to Reference…") { app.showCommandPalette = true }
                 .keyboardShortcut("k", modifiers: .command)
             Button("Search the Bible") { app.section = .search }
