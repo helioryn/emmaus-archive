@@ -67,3 +67,27 @@ daily. Updates are EdDSA-signed; the public key is in `Info.plist`
 - Manual: install an older build, open Settings → Check for updates, confirm the
   dialog, download, and complete the Android installer. Verify that an APK with
   the wrong signature is rejected before installation.
+
+### Publishing a Sparkle update
+
+1. Bump `EMMAUS_VERSION` / `EMMAUS_BUILD` and build the DMG with
+   `bash tools/release_macos.sh`.
+2. Create a `vX.Y.Z-macos` release and upload the DMG.
+3. Generate the feed with the Sparkle tools (the private key is in the login
+   keychain under the `ed25519` account; an exported key can be passed with
+   `--ed-key-file`):
+
+   ```bash
+   mkdir -p /tmp/appcast && cp dist/Emmaus-X.Y.Z.dmg /tmp/appcast/
+   /path/to/generate_appcast --ed-key-file /secure/sparkle.key \
+     --download-url-prefix "https://github.com/helioryn/emmaus/releases/download/vX.Y.Z-macos/" \
+     /tmp/appcast
+   ```
+
+4. Copy `appcast.xml` to the root of the `gh-pages` branch and push. The feed URL
+   never changes.
+5. Back up the private key somewhere durable and offline. Losing it means future
+   releases cannot update existing installs.
+
+**Do not** commit the private key, and do not regenerate it casually: a new key
+breaks updates for everyone on the old one.
