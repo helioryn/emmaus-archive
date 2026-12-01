@@ -175,7 +175,11 @@ Have a look at the [open issues](../../issues) — anything labelled
 
 Project policies: [Contributing](CONTRIBUTING.md) ·
 [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) ·
-[Data licenses](DATA-LICENSES.md) · [License](LICENSE)
+[Data licenses](DATA-LICENSES.md) · [License](LICENSE) ·
+[Product strategy](docs/PRODUCT_STRATEGY.md) ·
+[Technical audit](docs/TECHNICAL_AUDIT.md) ·
+[Release plan](docs/RELEASE_ROADMAP.md) ·
+[Release checklist](docs/RELEASE_CHECKLIST.md)
 
 ## Contributing
 
