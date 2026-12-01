@@ -20,9 +20,6 @@ struct PacksView: View {
                         Spacer()
                         Button("Refresh") { app.loadPackCatalog(force: true) }
                             .buttonStyle(SoftButtonStyle(theme: t))
-                        Link("Browse on GitHub",
-                             destination: URL(string: "https://github.com/helioryn/emmaus/releases/tag/packs-v1")!)
-                            .font(.system(size: 10.5))
                     }
 
                     if let error = app.packCatalogError {

@@ -62,6 +62,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.sp
 import com.btaylor.emmaus.notifications.Reminders
 import com.btaylor.emmaus.AppViewModel
+import com.btaylor.emmaus.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -375,14 +376,10 @@ fun SettingsSheet(vm: AppViewModel) {
                     Text("Import packs", fontSize = 10.5.sp)
                 }
                 OutlinedButton(onClick = {
-                    context.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://github.com/helioryn/emmaus/releases/tag/packs-v1")
-                        )
-                    )
+                    vm.settingsOpen = false
+                    vm.screen = Screen.PACKS
                 }) {
-                    Text("Browse packs", fontSize = 10.5.sp)
+                    Text("Open packs", fontSize = 10.5.sp)
                 }
             }
             vm.installedPacks.forEach { code ->
