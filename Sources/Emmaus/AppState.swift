@@ -90,6 +90,7 @@ final class AppState: ObservableObject {
 
     @Published var themeName: AppTheme = .parchment
     @Published var fontSize: Double = 19
+    @Published var showOnboarding = false
     @Published var lineSpacing: Double = 8
     @Published var serif: Bool = true
     @Published var showStrongs: Bool = true
@@ -152,6 +153,7 @@ final class AppState: ObservableObject {
         historyIndex = 0
         loadChapter(keepSelection: true)
         syncReminders()
+        showOnboarding = !self.user.bool("onboarded", false)
     }
 
     /// Current reminder preferences plus the plan they refer to.
@@ -716,5 +718,10 @@ final class AppState: ObservableObject {
     func setTheme(_ t: AppTheme) {
         themeName = t
         saveSettings()
+    }
+
+    func restartOnboarding() {
+        user.setSetting("onboarded", false)
+        showOnboarding = true
     }
 }

@@ -411,6 +411,13 @@ fun SettingsSheet(vm: AppViewModel) {
                 Text("Export notes, highlights & bookmarks", fontSize = 11.sp)
             }
             Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { vm.restartOnboarding() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Show the welcome tour again", fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 "Everything is stored locally on this device. Export creates a JSON file you can move to your Mac.",
                 color = c.muted,

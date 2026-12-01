@@ -55,6 +55,10 @@ fun EmmausApp(vm: AppViewModel) {
             PreparingScreen(vm)
             return@EmmausTheme
         }
+        if (vm.onboarding) {
+            OnboardingScreen(vm)
+            return@EmmausTheme
+        }
         val listState = rememberLazyListState()
         // Tablets and foldables get the study panel docked beside the text.
         val wide = LocalConfiguration.current.screenWidthDp >= 840

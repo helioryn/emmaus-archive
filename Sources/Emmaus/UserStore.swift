@@ -47,6 +47,8 @@ final class UserStore: ObservableObject {
     @Published private(set) var highlights: [VerseKey: Int] = [:]
     @Published private(set) var bookmarks: Set<VerseKey> = []
     @Published private(set) var settings: [String: String] = [:]
+    /// Set when a write fails, so the UI can say so instead of pretending it saved.
+    @Published private(set) var lastError: String?
     @Published private(set) var completedDays: Set<String> = []
     @Published private(set) var activityDays: Set<String> = []
     @Published private(set) var recentReadings: [Location] = []
@@ -135,9 +137,22 @@ final class UserStore: ObservableObject {
     func double(_ key: String, _ fallback: Double = 0) -> Double { Double(settings[key] ?? "") ?? fallback }
     func bool(_ key: String, _ fallback: Bool = false) -> Bool { settings[key].map { $0 == "1" } ?? fallback }
 
+    func clearError() { lastError = nil }
+
+    @discardableResult
+    private func persist(_ sql: String, _ params: [Any?] = []) -> Bool {
+        do {
+            try db.run(sql, params)
+            return true
+        } catch {
+            lastError = "Could not save your data: \(error.localizedDescription)"
+            return false
+        }
+    }
+
     func setSetting(_ key: String, _ value: String) {
+        guard persist("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", [key, value]) else { return }
         settings[key] = value
-        try? db.run("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", [key, value])
     }
 
     func setSetting(_ key: String, _ value: Int) { setSetting(key, String(value)) }
@@ -148,12 +163,12 @@ final class UserStore: ObservableObject {
 
     func recordHistory(book: Int, chapter: Int) {
         let now = Date().timeIntervalSince1970
-        try? db.run("""
+        persist("""
             INSERT INTO history(book,chapter,last_read,reads) VALUES(?,?,?,1)
             ON CONFLICT(book,chapter) DO UPDATE SET last_read=excluded.last_read, reads=reads+1
             """, [book, chapter, now])
         let day = Self.dayKey(Date())
-        try? db.run("INSERT OR REPLACE INTO activity_days(day,last) VALUES(?,?)", [day, now])
+        persist("INSERT OR REPLACE INTO activity_days(day,last) VALUES(?,?)", [day, now])
         activityDays.insert(day)
         recentReadings.removeAll { $0.book == book && $0.chapter == chapter }
         recentReadings.insert(Location(book: book, chapter: chapter, verse: nil), at: 0)
@@ -224,14 +239,14 @@ final class UserStore: ObservableObject {
         let key = VerseKey(book: book, chapter: chapter, verse: verse)
         let now = Date().timeIntervalSince1970
         if trimmed.isEmpty {
+            guard persist("DELETE FROM notes WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse]) else { return }
             notes.removeValue(forKey: key)
-            try? db.run("DELETE FROM notes WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse])
             return
         }
-        try? db.run("""
+        guard persist("""
             INSERT INTO notes(book,chapter,verse,body,created,updated) VALUES(?,?,?,?,?,?)
             ON CONFLICT(book,chapter,verse) DO UPDATE SET body=excluded.body, updated=excluded.updated
-            """, [book, chapter, verse, trimmed, now, now])
+            """, [book, chapter, verse, trimmed, now, now]) else { return }
         if let existing = notes[key] {
             notes[key] = Note(id: existing.id, book: book, chapter: chapter, verse: verse, body: trimmed, updated: Date())
         } else if let id = db.rows("SELECT id FROM notes WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse]).first?["id"] as? Int {
@@ -241,7 +256,7 @@ final class UserStore: ObservableObject {
 
     func deleteNote(_ note: Note) {
         notes.removeValue(forKey: VerseKey(book: note.book, chapter: note.chapter, verse: note.verse))
-        try? db.run("DELETE FROM notes WHERE id=?", [note.id])
+        persist("DELETE FROM notes WHERE id=?", [note.id])
     }
 
     var allNotes: [Note] {
@@ -258,11 +273,11 @@ final class UserStore: ObservableObject {
         let key = VerseKey(book: book, chapter: chapter, verse: verse)
         if let color {
             highlights[key] = color
-            try? db.run("INSERT OR REPLACE INTO highlights(book,chapter,verse,color,created) VALUES(?,?,?,?,?)",
+            persist("INSERT OR REPLACE INTO highlights(book,chapter,verse,color,created) VALUES(?,?,?,?,?)",
                         [book, chapter, verse, color, Date().timeIntervalSince1970])
         } else {
             highlights.removeValue(forKey: key)
-            try? db.run("DELETE FROM highlights WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse])
+            persist("DELETE FROM highlights WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse])
         }
     }
 
@@ -274,10 +289,10 @@ final class UserStore: ObservableObject {
         let key = VerseKey(book: book, chapter: chapter, verse: verse)
         if bookmarks.contains(key) {
             bookmarks.remove(key)
-            try? db.run("DELETE FROM bookmarks WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse])
+            persist("DELETE FROM bookmarks WHERE book=? AND chapter=? AND verse=?", [book, chapter, verse])
         } else {
             bookmarks.insert(key)
-            try? db.run("INSERT OR REPLACE INTO bookmarks(book,chapter,verse,created) VALUES(?,?,?,?)",
+            persist("INSERT OR REPLACE INTO bookmarks(book,chapter,verse,created) VALUES(?,?,?,?)",
                         [book, chapter, verse, Date().timeIntervalSince1970])
         }
     }
@@ -299,20 +314,20 @@ final class UserStore: ObservableObject {
     func setPlanDayComplete(_ plan: String, _ day: Int, complete: Bool) {
         let key = "\(plan)#\(day)"
         if complete {
+            guard persist("INSERT OR REPLACE INTO plan_progress(plan,day,completed) VALUES(?,?,?)",
+                          [plan, day, Date().timeIntervalSince1970]) else { return }
             completedDays.insert(key)
-            try? db.run("INSERT OR REPLACE INTO plan_progress(plan,day,completed) VALUES(?,?,?)",
-                        [plan, day, Date().timeIntervalSince1970])
             markActivityToday()
         } else {
+            guard persist("DELETE FROM plan_progress WHERE plan=? AND day=?", [plan, day]) else { return }
             completedDays.remove(key)
-            try? db.run("DELETE FROM plan_progress WHERE plan=? AND day=?", [plan, day])
         }
     }
 
     func markActivityToday() {
         let now = Date().timeIntervalSince1970
         let day = Self.dayKey(Date())
-        try? db.run("INSERT OR REPLACE INTO activity_days(day,last) VALUES(?,?)", [day, now])
+        persist("INSERT OR REPLACE INTO activity_days(day,last) VALUES(?,?)", [day, now])
         activityDays.insert(day)
     }
 
@@ -335,13 +350,17 @@ final class UserStore: ObservableObject {
 
     func cacheCloudChapter(translation: String, book: Int, chapter: Int, verses: [Int: String]) {
         let now = Date().timeIntervalSince1970
-        db.transaction {
-            for (v, t) in verses {
-                try? db.run("""
-                    INSERT OR REPLACE INTO cloud_verses(translation,book,chapter,verse,text,fetched)
-                    VALUES(?,?,?,?,?,?)
-                    """, [translation, book, chapter, v, t, now])
+        do {
+            try db.transaction {
+                for (v, t) in verses {
+                    try db.run("""
+                        INSERT OR REPLACE INTO cloud_verses(translation,book,chapter,verse,text,fetched)
+                        VALUES(?,?,?,?,?,?)
+                        """, [translation, book, chapter, v, t, now])
+                }
             }
+        } catch {
+            lastError = "Could not cache the chapter: \(error.localizedDescription)"
         }
         trimCloudCache(maxVerses: 480)
     }
@@ -379,7 +398,7 @@ final class UserStore: ObservableObject {
     func addSearchHistory(_ query: String) {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
-        try? db.run("INSERT OR REPLACE INTO search_history(query,last_used) VALUES(?,?)",
+        persist("INSERT OR REPLACE INTO search_history(query,last_used) VALUES(?,?)",
                     [q, Date().timeIntervalSince1970])
     }
 

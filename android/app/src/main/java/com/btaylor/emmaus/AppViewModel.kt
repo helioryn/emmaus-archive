@@ -144,6 +144,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     var toast by mutableStateOf<String?>(null)
 
+    /** True until the first-run walkthrough is finished. */
+    var onboarding by mutableStateOf(!user.boolSetting("onboarded", false))
+        private set
+
     /** Codes of installed translation packs; updated after import/removal. */
     var installedPacks by mutableStateOf<List<String>>(emptyList())
         private set
@@ -267,6 +271,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 toast = "Could not install ${pack.code}: ${installed.exceptionOrNull()?.message ?: ""}"
             }
         }
+    }
+
+    fun finishOnboarding() {
+        user.setSetting("onboarded", true)
+        onboarding = false
+        screen = Screen.HOME
+    }
+
+    fun restartOnboarding() {
+        user.setSetting("onboarded", false)
+        onboarding = true
+        settingsOpen = false
+        sheetOpen = false
+        bookPickerOpen = false
     }
 
     fun removePack(code: String) {

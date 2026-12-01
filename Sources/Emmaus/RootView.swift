@@ -273,6 +273,12 @@ struct RootView: View {
         .padding(.top, 26)
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowAccessor())
+        .sheet(isPresented: $app.showOnboarding) {
+            OnboardingView()
+                .environmentObject(app)
+                .environmentObject(user)
+                .interactiveDismissDisabled()
+        }
         .sheet(isPresented: $app.showCommandPalette) {
             CommandPaletteView()
                 .environmentObject(app)
@@ -281,6 +287,35 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             if let toast = app.toast {
                 ToastView(message: toast, theme: t)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let error = user.lastError {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11))
+                        .foregroundColor(t.red)
+                    Text(error)
+                        .font(.system(size: 11))
+                        .foregroundColor(t.ink)
+                        .lineLimit(2)
+                    Spacer(minLength: 8)
+                    Button {
+                        user.clearError()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(t.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss error")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(RoundedRectangle(cornerRadius: 9).fill(t.red.opacity(0.10)))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(t.red.opacity(0.3), lineWidth: 0.7))
+                .padding(.horizontal, 24)
+                .padding(.top, 34)
             }
         }
         .animation(.easeInOut(duration: 0.18), value: app.showInspector)

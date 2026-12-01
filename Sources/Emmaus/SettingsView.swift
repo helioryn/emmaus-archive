@@ -486,6 +486,8 @@ struct SettingsView: View {
                     NSWorkspace.shared.open(AppPaths.supportDirectory)
                 }
                 .buttonStyle(SoftButtonStyle(theme: t))
+                Button("Show the welcome tour") { app.restartOnboarding() }
+                    .buttonStyle(SoftButtonStyle(theme: t))
                 Spacer()
                 Text("Library \(size / 1_000_000) MB")
                     .font(.system(size: 9.5))

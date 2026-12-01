@@ -21,8 +21,11 @@ enum DBError: Error, LocalizedError {
 /// the Bible library and one read/write connection for personal data.
 final class Database {
     private var db: OpaquePointer?
-    private let lock = NSLock()
+    private let lock = NSRecursiveLock()
     let path: String
+    /// Last failure from a read or write, so callers can surface it instead of
+    /// treating an error as an empty result.
+    private(set) var lastError: String?
 
     init(path: String, readonly: Bool = false) throws {
         self.path = path
@@ -47,11 +50,19 @@ final class Database {
     @discardableResult
     func exec(_ sql: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        guard let db else { return false }
+        guard let db else { lastError = "Database is closed"; return false }
         var err: UnsafeMutablePointer<CChar>?
         let rc = sqlite3_exec(db, sql, nil, nil, &err)
+        if rc != SQLITE_OK {
+            lastError = err.map { String(cString: $0) } ?? String(cString: sqlite3_errmsg(db))
+        }
         if let err { sqlite3_free(err) }
         return rc == SQLITE_OK
+    }
+
+    func clearError() {
+        lock.lock(); defer { lock.unlock() }
+        lastError = nil
     }
 
     func run(_ sql: String, _ params: [Any?] = []) throws {
@@ -59,12 +70,16 @@ final class Database {
         guard let db else { return }
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
-            throw DBError.prepare(String(cString: sqlite3_errmsg(db)))
+            let message = String(cString: sqlite3_errmsg(db))
+            lastError = message
+            throw DBError.prepare(message)
         }
         defer { sqlite3_finalize(stmt) }
         bind(stmt, params)
         if sqlite3_step(stmt) != SQLITE_DONE {
-            throw DBError.step(String(cString: sqlite3_errmsg(db)))
+            let message = String(cString: sqlite3_errmsg(db))
+            lastError = message
+            throw DBError.step(message)
         }
     }
 
@@ -73,12 +88,19 @@ final class Database {
         guard let db else { return [] }
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            lastError = String(cString: sqlite3_errmsg(db))
             return []
         }
         defer { sqlite3_finalize(stmt) }
         bind(stmt, params)
         var result: [[String: Any]] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while true {
+            let step = sqlite3_step(stmt)
+            if step == SQLITE_DONE { break }
+            if step != SQLITE_ROW {
+                lastError = String(cString: sqlite3_errmsg(db))
+                break
+            }
             var row: [String: Any] = [:]
             for i in 0..<sqlite3_column_count(stmt) {
                 let name = String(cString: sqlite3_column_name(stmt, i))
@@ -117,13 +139,31 @@ final class Database {
         rows(sql, params).first?.values.first as? String
     }
 
-    func transaction(_ body: () throws -> Void) rethrows {
-        _ = exec("BEGIN IMMEDIATE")
+    /// Holds the connection lock for the whole transaction. Body statements
+    /// reuse the same thread and the recursive lock, so nothing else can
+    /// interleave, and BEGIN/COMMIT failures are reported rather than ignored.
+    func transaction(_ body: () throws -> Void) throws {
+        lock.lock(); defer { lock.unlock() }
+        guard let db else { throw DBError.open("Database is closed") }
+        var err: UnsafeMutablePointer<CChar>?
+        let begin = sqlite3_exec(db, "BEGIN IMMEDIATE", nil, nil, &err)
+        if begin != SQLITE_OK {
+            let message = err.map { String(cString: $0) } ?? String(cString: sqlite3_errmsg(db))
+            if let err { sqlite3_free(err) }
+            lastError = message
+            throw DBError.step(message)
+        }
         do {
             try body()
-            _ = exec("COMMIT")
+            let commit = sqlite3_exec(db, "COMMIT", nil, nil, &err)
+            if commit != SQLITE_OK {
+                let message = err.map { String(cString: $0) } ?? String(cString: sqlite3_errmsg(db))
+                if let err { sqlite3_free(err) }
+                lastError = message
+                throw DBError.step(message)
+            }
         } catch {
-            _ = exec("ROLLBACK")
+            _ = sqlite3_exec(db, "ROLLBACK", nil, nil, nil)
             throw error
         }
     }
@@ -131,25 +171,29 @@ final class Database {
     private func bind(_ stmt: OpaquePointer?, _ params: [Any?]) {
         for (i, value) in params.enumerated() {
             let idx = Int32(i + 1)
+            let rc: Int32
             switch value {
             case nil, is NSNull:
-                sqlite3_bind_null(stmt, idx)
+                rc = sqlite3_bind_null(stmt, idx)
             case let v as Int:
-                sqlite3_bind_int64(stmt, idx, Int64(v))
+                rc = sqlite3_bind_int64(stmt, idx, Int64(v))
             case let v as Int64:
-                sqlite3_bind_int64(stmt, idx, v)
+                rc = sqlite3_bind_int64(stmt, idx, v)
             case let v as Bool:
-                sqlite3_bind_int64(stmt, idx, v ? 1 : 0)
+                rc = sqlite3_bind_int64(stmt, idx, v ? 1 : 0)
             case let v as Double:
-                sqlite3_bind_double(stmt, idx, v)
+                rc = sqlite3_bind_double(stmt, idx, v)
             case let v as String:
-                sqlite3_bind_text(stmt, idx, v, -1, SQLITE_TRANSIENT)
+                rc = sqlite3_bind_text(stmt, idx, v, -1, SQLITE_TRANSIENT)
             case let v as Data:
-                _ = v.withUnsafeBytes { buf in
+                rc = v.withUnsafeBytes { buf in
                     sqlite3_bind_blob(stmt, idx, buf.baseAddress, Int32(v.count), SQLITE_TRANSIENT)
                 }
             default:
-                sqlite3_bind_text(stmt, idx, String(describing: value), -1, SQLITE_TRANSIENT)
+                rc = sqlite3_bind_text(stmt, idx, String(describing: value), -1, SQLITE_TRANSIENT)
+            }
+            if rc != SQLITE_OK {
+                lastError = "Could not bind a database parameter."
             }
         }
     }
