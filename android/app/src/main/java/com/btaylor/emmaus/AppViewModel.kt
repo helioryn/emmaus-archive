@@ -25,7 +25,10 @@ import com.btaylor.emmaus.data.PlanDefinition
 import com.btaylor.emmaus.data.PlanLibrary
 import com.btaylor.emmaus.data.ReadingLocation
 import com.btaylor.emmaus.data.ReadingPlan
+import com.btaylor.emmaus.data.AvailableUpdate
 import com.btaylor.emmaus.data.RemotePack
+import com.btaylor.emmaus.data.UpdateChecker
+import com.btaylor.emmaus.data.UpdateInstaller
 import com.btaylor.emmaus.data.SearchHit
 import com.btaylor.emmaus.data.SearchScope
 import com.btaylor.emmaus.data.StrongsEntry
@@ -162,6 +165,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private val downloadLock = Any()
 
+    var availableUpdate by mutableStateOf<AvailableUpdate?>(null)
+        private set
+    var updateChecking by mutableStateOf(false)
+        private set
+    var updateDownloading by mutableStateOf(false)
+        private set
+    var updateProgress by mutableStateOf(0f)
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+
     val activeTranslation: Translation
         get() = bible.translation(translationCode) ?: bible.translations.first()
     val activeBook: Book?
@@ -192,6 +206,82 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             prepared = true
             refreshPacks()
             loadChapter(record = true)
+            maybeCheckForUpdates()
+        }
+    }
+
+    private fun maybeCheckForUpdates() {
+        val context = getApplication<Application>()
+        if (UpdateInstaller.isPlayInstall(context)) return
+        val last = user.setting("lastUpdateCheck", "0").toLongOrNull() ?: 0
+        val now = System.currentTimeMillis() / 1000
+        if (now - last > 24 * 60 * 60) checkForUpdates(manual = false)
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (updateChecking || updateDownloading) return
+        val context = getApplication<Application>()
+        if (UpdateInstaller.isPlayInstall(context)) {
+            if (manual) toast = "Google Play handles updates for this install."
+            return
+        }
+        updateChecking = true
+        updateError = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { UpdateChecker.fetch(UpdateInstaller.currentVersion(context)) }
+            }
+            updateChecking = false
+            user.setSetting("lastUpdateCheck", (System.currentTimeMillis() / 1000).toString())
+            val update = result.getOrNull()
+            val failure = result.exceptionOrNull()
+            when {
+                failure != null -> if (manual) {
+                    toast = "Update check failed: ${failure.message ?: "network error"}"
+                }
+                update == null -> if (manual) toast = "Emmaus is up to date."
+                else -> availableUpdate = update
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        availableUpdate = null
+        updateError = null
+    }
+
+    fun installUpdate() {
+        val update = availableUpdate ?: return
+        if (updateDownloading) return
+        updateDownloading = true
+        updateProgress = 0f
+        updateError = null
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val target = File(context.cacheDir, "updates/Emmaus-${update.version}.apk")
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    UpdateChecker.download(update, target) { fraction -> updateProgress = fraction }
+                }
+            }
+            val file = result.getOrNull()
+            if (file == null) {
+                updateDownloading = false
+                updateError = result.exceptionOrNull()?.message ?: "The download failed."
+                return@launch
+            }
+            val trusted = withContext(Dispatchers.IO) {
+                UpdateInstaller.isTrustedUpdate(context, file)
+            }
+            updateDownloading = false
+            if (!trusted) {
+                file.delete()
+                updateError = "The downloaded file did not match this app's signature or version."
+                return@launch
+            }
+            UpdateInstaller.install(context, file)
+            availableUpdate = null
+            updateProgress = 0f
         }
     }
 

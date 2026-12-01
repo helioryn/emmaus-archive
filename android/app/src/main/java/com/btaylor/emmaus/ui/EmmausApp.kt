@@ -149,6 +149,8 @@ fun EmmausApp(vm: AppViewModel) {
             vm.sheetOpen && !paneOpen -> StudySheet(vm)
         }
 
+        if (vm.availableUpdate != null) UpdateDialog(vm)
+
         vm.toast?.let { message ->
             LaunchedEffect(message) {
                 delay(2200)

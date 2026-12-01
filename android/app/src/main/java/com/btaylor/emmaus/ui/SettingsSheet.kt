@@ -62,6 +62,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.sp
 import com.btaylor.emmaus.notifications.Reminders
 import com.btaylor.emmaus.AppViewModel
+import com.btaylor.emmaus.data.UpdateInstaller
 import com.btaylor.emmaus.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -430,13 +431,21 @@ fun SettingsSheet(vm: AppViewModel) {
             Spacer(Modifier.height(14.dp))
             SectionLabel("About Emmaus")
             Text(
-                "Emmaus 1.0 · a study Bible for Android.\n\n" +
+                "Emmaus ${UpdateInstaller.currentVersion(context)} · a study Bible for Android.\n\n" +
                     "41 offline Bibles: KJV with Strong's and red letters, BSB, WEB, ASV, YLT, Geneva, Douay-Rheims, Darby, BBE, plus Chinese, Spanish, French, German, Portuguese, Russian, Korean, Japanese, Vietnamese, Thai and more. Hebrew WLC, Greek New Testament, Vulgate and Arabic Van Dyck. " +
                     "Public-domain texts courtesy of eBible.org. STEPBible lexicons and interlinear (CC BY 4.0). Cross-references from openbible.info (CC BY). Public-domain commentaries and dictionaries.",
                 color = c.muted,
                 fontSize = 10.sp,
                 lineHeight = 15.sp
             )
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = { vm.checkForUpdates(manual = true) },
+                enabled = !vm.updateChecking && !vm.updateDownloading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (vm.updateChecking) "Checking for updates…" else "Check for updates", fontSize = 11.sp)
+            }
             Spacer(Modifier.height(40.dp))
         }
     }
