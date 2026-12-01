@@ -6,6 +6,7 @@ struct HomeView: View {
 
     @State private var yearPlan: ReadingPlan?
     @State private var planDay: PlanDay?
+    @State private var showBookBrowser = false
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -47,6 +48,7 @@ struct HomeView: View {
         }
         .background(t.bg)
         .onAppear { buildPlan() }
+        .sheet(isPresented: $showBookBrowser) { BookBrowserView() }
     }
 
     private var topBar: some View {
@@ -297,6 +299,7 @@ struct HomeView: View {
         let t = app.theme
         return VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: "Study Tools", theme: t)
+            quick("Browse books", "books.vertical") { showBookBrowser = true }
             quick("Search the Bible", "magnifyingglass") { app.section = .search }
             quick("Word Study", "character.book.closed") { app.section = .wordStudy }
             quick("Dictionary", "text.book.closed") { app.section = .dictionary }

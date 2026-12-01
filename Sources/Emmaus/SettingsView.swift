@@ -508,7 +508,7 @@ struct SettingsView: View {
     private var aboutCard: some View {
         let t = app.theme
         return card("About Emmaus") {
-            Text("Emmaus 1.1.0 · a personal study Bible for macOS")
+            Text("Emmaus \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3") · a personal study Bible for macOS")
                 .font(Typography.reading(size: 15, serif: true, weight: .medium))
                 .foregroundColor(t.ink)
             Text("""
