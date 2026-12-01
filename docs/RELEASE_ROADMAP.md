@@ -90,9 +90,13 @@ Ship the 63 MB APK / 197 MB Mac app, with packs downloaded from the catalog. Kee
 full build available as an offline bundle. **M.** Depends on pack lifecycle and
 hosting (already done).
 
-### P1.5 macOS updater
-Sparkle with a signed appcast, or a simple “new version” check. Without it, users
-stay on old releases. **S–M.** Depends on notarization.
+### P1.5 App updates
+- **Android sideload:** implemented in 1.5.0 — GitHub release check, download,
+  signature/version verification, system installer.
+- **Android Play:** Play In-App Updates once the closed test exists.
+- **macOS:** Sparkle with a signed appcast. **S–M.** Depends on notarization.
+
+Without the macOS updater, Mac users stay on old releases.
 
 ### P1.6 Diagnostics without telemetry
 A user-initiated “Export diagnostics” file (versions, DB schema, recent errors, no

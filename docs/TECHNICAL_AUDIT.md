@@ -99,7 +99,7 @@ Severity: **S1** data loss/security/release blocker, **S2** incorrect behaviour,
 | 10 | S3 | Reliability | No crash reporting or diagnostics (by policy). A crash on a user’s device is invisible to the maintainer. | Slow debugging, no signal. |
 | 11 | S3 | Accessibility | 25 `accessibilityLabel`s on macOS, 46 `contentDescription`s on Android. No VoiceOver/TalkBack session has been run; macOS uses fixed font sizes (no Dynamic Type). | Incomplete accessibility claim. |
 | 12 | S3 | Tests | No UI/navigation tests on either platform; no device tests in CI. Reader, search, plans and onboarding are manually checked. | Regressions likely over time. |
-| 13 | S3 | macOS updates | No Sparkle/update channel; users must return to the site. | Stale installs. |
+| 13 | S3 | Updates | Android sideload updates implemented (1.5.0): GitHub check, APK signature check, installer. macOS still has no Sparkle/update channel. | Mac users stay on old releases. |
 
 ## Feature verification
 
@@ -120,6 +120,8 @@ Severity: **S1** data loss/security/release blocker, **S2** incorrect behaviour,
   macOS scheduling built but notification delivery not observed.
 - Onboarding: welcome, theme, text size, library, reminders, plan, done; replay from
   Settings. Android verified; macOS compiled.
+- Android in-app updates: version check against GitHub, download, signature check.
+  Dialog verified; full download/install not completed on the emulator.
 
 **Partial or platform-specific**
 
