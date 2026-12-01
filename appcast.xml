@@ -4,12 +4,12 @@
         <title>Emmaus</title>
         <item>
             <title>1.5.0</title>
-            <pubDate>Mon, 30 Nov 2026 18:16:40 -0900</pubDate>
+            <pubDate>Mon, 30 Nov 2026 18:37:00 -0900</pubDate>
             <sparkle:version>10</sparkle:version>
             <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/helioryn/emmaus/releases/download/v1.5.0-macos/Emmaus-1.5.0.dmg" length="173499588" type="application/octet-stream" sparkle:edSignature="FlTpaFBgirxAbWJPB4ZOmuNoCPq/XJsv3QZyCxLJwLGjmyqkxZZOl2N0IKnR+0ZgS2EFapVQyWJgonY6P0oFBw=="/>
+            <enclosure url="https://github.com/helioryn/emmaus/releases/download/v1.5.0-macos/Emmaus-1.5.0.dmg" length="173496024" type="application/octet-stream" sparkle:edSignature="W5wLCi41nTS6ZDY7ox0t6EK19bPKfmpb/zj0hzKU8J+noQAIghKijiK4A03a63jP942HVbnj2NFwNnUCHrEPBA=="/>
         </item>
     </channel>
 </rss>
