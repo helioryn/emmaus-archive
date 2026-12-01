@@ -87,7 +87,7 @@ Severity: **S1** data loss/security/release blocker, **S2** incorrect behaviour,
 
 | # | Sev | Area | Finding | Impact |
 |---|---|---|---|---|
-| 1 | S1 | Android DB | No **database versioning or migration**. The asset is copied once; a later app update that changes the schema will keep the old copied DB forever. No `meta.schema` check against the asset. | Users can be stuck on an old schema after an update; new features break confusingly. |
+| 1 | S1 | Android DB | ~~No database versioning or migration.~~ **Implemented on `p0.1-android-db-migration`, pending review:** version in `meta.schema`, ordered transactional migrations, future-version rejection. See `ANDROID_DATABASE_MIGRATIONS.md`. | Users can no longer be stranded on an old schema; a newer schema fails loudly instead of being overwritten. |
 | 2 | S1 | Android storage | `UserStore.save/load/import` still swallow exceptions (`catch (_: Exception)`) and expose no error. Atomic file write prevents truncation, but a failed write is invisible. | Notes/settings can fail silently; only restart reveals it. |
 | 3 | S1 | macOS release | No Developer ID certificate, no notarization, arm64-only build. Gatekeeper rejects the DMG on other Macs; Intel Macs cannot run it. | Blocks public download. |
 | 4 | S1 | Android release | No Play release. Play closed testing (12 testers / 14 days) has not started; listing/privacy/data-safety not submitted. | Blocks Play distribution. |

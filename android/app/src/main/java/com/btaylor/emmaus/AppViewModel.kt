@@ -703,7 +703,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Reference parser
 
-    private val aliases: Map<String, Int> = buildMap {
+    private val aliases: Map<String, Int> by lazy {
+        buildMap {
         bible.books.forEach { b ->
             put(b.name.lowercase(), b.id)
             put(b.short.lowercase(), b.id)
@@ -723,6 +724,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "1john" to 62, "2john" to 63, "3john" to 64, "jude" to 65, "rev" to 66
         )
         putAll(extra)
+        }
     }
 
     fun parseReference(input: String): Triple<Int, Int, Int?>? {

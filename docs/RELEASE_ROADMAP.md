@@ -6,7 +6,7 @@ public release of that platform.
 
 ## P0 — must fix before public release
 
-### P0.1 Android database versioning and migration
+### P0.1 Android database versioning and migration — implemented, pending review
 - **Problem:** the bundled database is copied once; no version check against the
   asset. A future schema change leaves existing installs on the old file.
 - **Why:** silent breakage after an update is the worst failure mode for an offline app.

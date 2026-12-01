@@ -77,38 +77,97 @@ class BibleDb(private val context: Context) {
 
     fun isPrepared(): Boolean = database != null
 
+    private class CorruptLibrary : IOException("The installed Bible library is unreadable.")
+
     private fun openDatabase(onProgress: (Float) -> Unit): SQLiteDatabase {
+        // DatabaseSchema.CURRENT must match meta.schema of the bundled library.
+        val bundled = DatabaseSchema.CURRENT
         val external = context.getExternalFilesDir(null)?.resolve("bible.db")
         if (external != null && external.exists()) {
-            val opened = tryOpen(external)
-            if (opened != null) return opened
-            // A half-written copy from an interrupted transfer: replace it.
-            external.delete()
+            try {
+                return prepareLibrary(external, bundled, onProgress, replaceCorrupt = false)
+            } catch (e: CorruptLibrary) {
+                // An interrupted transfer; the internal copy is authoritative.
+                external.delete()
+            }
         }
-
         val internal = File(context.filesDir, "bible.db")
-        if (!internal.exists()) installDatabase(internal, onProgress)
-
-        val opened = tryOpen(internal)
-        if (opened != null) return opened
-
-        // Corrupt copy (killed mid-install, storage error). Unpack once more.
-        internal.delete()
-        installDatabase(internal, onProgress)
-        return tryOpen(internal)
-            ?: throw IOException("The Bible library could not be opened after copying it again.")
+        return prepareLibrary(internal, bundled, onProgress, replaceCorrupt = true)
     }
 
-    private fun tryOpen(file: File): SQLiteDatabase? {
+    private fun prepareLibrary(
+        file: File,
+        bundled: Int,
+        onProgress: (Float) -> Unit,
+        replaceCorrupt: Boolean
+    ): SQLiteDatabase {
+        if (!file.exists()) {
+            if (!replaceCorrupt) throw CorruptLibrary()
+            installDatabase(file, onProgress)
+        }
+
+        var installed = readInstalledVersion(file)
+        if (installed == null) {
+            if (!replaceCorrupt) throw CorruptLibrary()
+            // Corrupt or half-written copy. This replaces the library only; user
+            // data lives in user.json and is untouched.
+            file.delete()
+            installDatabase(file, onProgress)
+            installed = readInstalledVersion(file)
+                ?: throw IOException("The Bible library could not be verified after copying it.")
+        }
+
+        if (installed > bundled) throw UnsupportedSchemaException(installed, bundled)
+        if (installed < bundled) {
+            migrateLibrary(file, installed, bundled)
+        }
+        return openReadOnly(file, bundled)
+    }
+
+    private fun readInstalledVersion(file: File): Int? {
         if (!file.exists()) return null
-        var opened: SQLiteDatabase? = null
+        var db: SQLiteDatabase? = null
         return try {
-            opened = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
-            opened.rawQuery("SELECT COUNT(*) FROM translations", null).use { it.moveToFirst() }
-            opened
+            db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
+            DatabaseSchema.readVersion(db) ?: DatabaseSchema.BASELINE
         } catch (e: Exception) {
-            opened?.close()
             null
+        } finally {
+            runCatching { db?.close() }
+        }
+    }
+
+    /** Runs inside one SQLite transaction; a failure rolls back and leaves the old file intact. */
+    private fun migrateLibrary(file: File, from: Int, to: Int) {
+        val db = try {
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (e: Exception) {
+            throw IOException("Could not open the Bible library to migrate it from schema $from.", e)
+        }
+        try {
+            DatabaseSchema.migrate(db, from, to)
+        } finally {
+            runCatching { db.close() }
+        }
+        val after = readInstalledVersion(file)
+        if (after != to) {
+            throw IOException("The library migration ended at schema ${after ?: "unknown"} instead of $to.")
+        }
+    }
+
+    private fun openReadOnly(file: File, expected: Int): SQLiteDatabase {
+        val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
+        try {
+            val version = DatabaseSchema.readVersion(db) ?: DatabaseSchema.BASELINE
+            if (version > expected) throw UnsupportedSchemaException(version, expected)
+            if (version < expected) {
+                throw IOException("The Bible library is still on schema $version; expected $expected.")
+            }
+            db.rawQuery("SELECT COUNT(*) FROM translations", null).use { it.moveToFirst() }
+            return db
+        } catch (e: Exception) {
+            runCatching { db.close() }
+            throw e
         }
     }
 
