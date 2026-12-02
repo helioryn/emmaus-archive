@@ -158,6 +158,14 @@ struct SearchView: View {
                 .controlSize(.small)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .frame(height: 280)
+        } else if let problem = app.searchError, app.searchResults.isEmpty {
+            VStack(spacing: 10) {
+                EmptyState(icon: "exclamationmark.triangle", title: "Search could not finish",
+                           message: problem, theme: t)
+                Button("Try again") { app.runSearch() }
+                    .buttonStyle(.bordered)
+            }
+            .frame(height: 280)
         } else if app.searchResults.isEmpty {
             EmptyState(icon: "magnifyingglass", title: "No verses found",
                        message: "Check the spelling, try fewer words, or search a different translation.",

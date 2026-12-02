@@ -109,6 +109,8 @@ final class AppState: ObservableObject {
     @Published var searchTranslation: String = "KJV"
     @Published var searchScope: SearchScope = .all
     @Published var searchResults: [SearchHit] = []
+    /// Set when the last search failed in the database, as opposed to finding nothing.
+    @Published var searchError: String?
     @Published var hasSearched = false
     @Published var isSearching = false
     /// Guards against an older query landing after a newer one.
@@ -498,6 +500,7 @@ final class AppState: ObservableObject {
     func runSearch() {
         let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         searchToken += 1
+        searchError = nil
         guard !q.isEmpty else {
             searchResults = []
             hasSearched = false
@@ -530,10 +533,11 @@ final class AppState: ObservableObject {
         hasSearched = true
         user.addSearchHistory(q)
         DispatchQueue.global(qos: .userInitiated).async {
-            let hits = bible.search(q, translation: translation, scope: scope)
+            let outcome = bible.searchReportingErrors(q, translation: translation, scope: scope)
             DispatchQueue.main.async {
                 guard self.searchToken == token else { return }
-                self.searchResults = hits
+                self.searchResults = outcome.hits
+                self.searchError = outcome.error
                 self.isSearching = false
                 self.hasSearched = true
             }

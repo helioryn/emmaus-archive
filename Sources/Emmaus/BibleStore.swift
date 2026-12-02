@@ -423,6 +423,20 @@ final class BibleStore {
     /// Guards `indexedTranslations`; searches can arrive from a background task.
     private let indexLock = NSLock()
 
+    /// Like `search`, but a database failure is returned instead of looking like "no results".
+    func searchReportingErrors(
+        _ raw: String,
+        translation: String,
+        scope: SearchScope = .all,
+        limit: Int = 200
+    ) -> (hits: [SearchHit], error: String?) {
+        let store = store(for: translation)
+        store.clearError()
+        let hits = search(raw, translation: translation, scope: scope, limit: limit)
+        let failure = hits.isEmpty ? store.lastError : nil
+        return (hits, failure)
+    }
+
     func search(_ raw: String, translation: String, scope: SearchScope = .all, limit: Int = 200) -> [SearchHit] {
         let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return [] }

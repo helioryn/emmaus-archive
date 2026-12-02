@@ -62,6 +62,10 @@ struct Smoke {
         let kjv = store.search("love", translation: "KJV")
         check("KJV finds love", !kjv.isEmpty)
         check("KJV marks snippets", kjv.contains { $0.snippet.contains("⟦") })
+        let reported = store.searchReportingErrors("love", translation: "KJV")
+        check("search reports no error on a healthy library", reported.error == nil && !reported.hits.isEmpty)
+        let nothing = store.searchReportingErrors("zzqqxxnotaword", translation: "KJV")
+        check("no match is not an error", nothing.hits.isEmpty && nothing.error == nil)
 
         let luther = store.search("Liebe", translation: "LUT")
         check("Luther fallback finds Liebe", !luther.isEmpty)
