@@ -40,12 +40,17 @@ enum DailyVerses {
 @MainActor
 final class ReminderService {
     static let shared = ReminderService()
-    private let center = UNUserNotificationCenter.current()
+    /// Nil when the process is not an .app bundle (unit tests run inside a plain
+    /// xctest bundle), where UNUserNotificationCenter would raise.
+    private var center: UNUserNotificationCenter? {
+        Bundle.main.bundleURL.pathExtension == "app" ? UNUserNotificationCenter.current() : nil
+    }
     private let prefix = "emmaus-daily-"
     private let days = 14
 
     func requestAuthorization() async -> Bool {
-        await withCheckedContinuation { continuation in
+        guard let center else { return false }
+        return await withCheckedContinuation { continuation in
             center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
                 continuation.resume(returning: granted)
             }
@@ -54,7 +59,7 @@ final class ReminderService {
 
     func reschedule(_ settings: ReminderSettings) {
         let ids = (0..<days).map { prefix + "\($0)" }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center?.removePendingNotificationRequests(withIdentifiers: ids)
         guard settings.planOn || settings.verseOn else { return }
 
         let calendar = Calendar.current
@@ -70,7 +75,7 @@ final class ReminderService {
             content.sound = .default
 
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            center.add(UNNotificationRequest(
+            center?.add(UNNotificationRequest(
                 identifier: prefix + "\(offset)",
                 content: content,
                 trigger: trigger
@@ -83,7 +88,7 @@ final class ReminderService {
         content.title = title(settings, offset: 0)
         content.body = body(settings, offset: 0)
         content.sound = .default
-        center.add(UNNotificationRequest(
+        center?.add(UNNotificationRequest(
             identifier: "emmaus-test-\(UUID().uuidString)",
             content: content,
             trigger: nil

@@ -8,4 +8,5 @@ DYLD_FRAMEWORK_PATH="$SPARKLE_DIR" swift test \
   -Xswiftc -F -Xswiftc "$SPARKLE_DIR" \
   -Xlinker -F -Xlinker "$SPARKLE_DIR" \
   -Xlinker -framework -Xlinker Sparkle \
-  -Xlinker -rpath -Xlinker "@executable_path/../Frameworks"
+  -Xlinker -rpath -Xlinker "@executable_path/../Frameworks" \
+  -Xlinker -rpath -Xlinker "$SPARKLE_DIR"
