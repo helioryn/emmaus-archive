@@ -78,7 +78,7 @@ fun StudySheet(vm: AppViewModel) {
         sheetState = sheet,
         containerColor = c.surface
     ) {
-        StudySheetBody(vm, Modifier.fillMaxWidth().fillMaxHeight(0.92f))
+        StudySheetBody(vm, Modifier.fillMaxWidth().fillMaxHeight())
     }
 }
 

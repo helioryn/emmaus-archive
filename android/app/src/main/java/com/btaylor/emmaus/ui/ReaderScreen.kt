@@ -126,7 +126,7 @@ fun ReaderScreen(vm: AppViewModel, listState: LazyListState) {
                             selected = vm.selectedVerse == verse.number,
                             highlight = vm.highlight(verse.number),
                             speaking = vm.tts.currentVerse == verse.number,
-                            onSelect = { vm.selectVerse(verse.number) },
+                            onSelect = { vm.pickVerse(verse.number) },
                             onWord = { run -> run.strongs.firstOrNull()?.let { vm.selectWord(verse.number, it) } },
                             parallel = vm.parallelVerses[verse.number]
                         )
@@ -220,7 +220,7 @@ private fun ReaderTopBar(vm: AppViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Tap a word for Strong's  ·  tap a verse number for study",
+                "Tap a word for Strong's  ·  tap a verse for actions",
                 color = c.muted.copy(alpha = 0.85f),
                 fontSize = 9.5.sp
             )

@@ -153,6 +153,17 @@ fun EmmausApp(vm: AppViewModel) {
 
         if (vm.availableUpdate != null) UpdateDialog(vm)
 
+        if (vm.screen == Screen.READ && !vm.overviewOpen && !vm.sheetOpen && !paneOpen &&
+            !vm.bookPickerOpen && !vm.settingsOpen && vm.selectedVerse != null
+        ) {
+            Box(
+                Modifier.fillMaxSize().padding(bottom = 92.dp),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                VerseActionBar(vm)
+            }
+        }
+
         StorageBanner(vm)
 
         vm.toast?.let { message ->

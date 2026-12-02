@@ -666,6 +666,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loadChapter()
     }
 
+    /** Selects a verse and shows its actions. Tapping it again clears the selection. */
+    fun pickVerse(verse: Int) {
+        selectedVerse = if (selectedVerse == verse) null else verse
+        selectedStrongs = null
+    }
+
     fun selectVerse(verse: Int) {
         selectedVerse = verse
         selectedStrongs = null
