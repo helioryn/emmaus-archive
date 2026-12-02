@@ -1,6 +1,11 @@
 package com.btaylor.emmaus.ui
 
 import android.content.Context
+import androidx.core.content.FileProvider
+import com.btaylor.emmaus.data.Handout
+import com.btaylor.emmaus.data.HandoutInputs
+import com.btaylor.emmaus.data.HandoutPdf
+import java.io.File
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +50,17 @@ fun ExportDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                     title = "Chapter handout",
                     detail = "The chapter on screen, your notes on it, and the translation credit, as Markdown."
                 ) {
-                    vm.chapterHandout()?.let { share(context, it, "text/markdown", "Export handout") }
+                    vm.handoutInputs()?.let {
+                        share(context, Handout.chapter(it), "text/markdown", "Export handout")
+                    }
+                    onDismiss()
+                }
+                Spacer(Modifier.height(8.dp))
+                ExportOption(
+                    title = "Chapter handout (PDF)",
+                    detail = "The same handout as a page-ready PDF, for printing or sharing."
+                ) {
+                    vm.handoutInputs()?.let { sharePdf(context, it) }
                     onDismiss()
                 }
                 Spacer(Modifier.height(8.dp))
@@ -82,6 +97,19 @@ private fun ExportOption(title: String, detail: String, onClick: () -> Unit) {
         Text(title, color = c.ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
         Text(detail, color = c.muted, fontSize = 9.5.sp, modifier = Modifier.padding(top = 2.dp))
     }
+}
+
+private fun sharePdf(context: Context, inputs: HandoutInputs) {
+    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+    val file = File(dir, "${inputs.reference.replace(Regex("[^A-Za-z0-9 ]"), "")} Handout.pdf")
+    HandoutPdf.write(inputs, file)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/pdf"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, "Export handout"))
 }
 
 private fun share(context: Context, text: String, mime: String, title: String) {

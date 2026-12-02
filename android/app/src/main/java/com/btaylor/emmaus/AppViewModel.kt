@@ -553,15 +553,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun chapterHasMarks(book: Int, chapter: Int): Boolean = user.chapterHasMarks(book, chapter)
     fun notesInBook(book: Int): List<BookNote> = user.notesInBook(book)
 
-    /** The chapter on screen as Markdown: text, your notes on it, and the credit line. */
-    fun chapterHandout(): String? {
+    /** The chapter on screen as the inputs shared by every handout format. */
+    fun handoutInputs(): com.btaylor.emmaus.data.HandoutInputs? {
         val data = chapterData ?: return null
         val notes = user.noteKeys().mapNotNull { key ->
             val (book, chapter, verse) = user.parseKey(key) ?: return@mapNotNull null
             if (book == data.book && chapter == data.chapter) verse to user.note(book, chapter, verse).orEmpty() else null
         }.toMap()
         val translation = bible.translation(data.translation)
-        return com.btaylor.emmaus.data.Handout.chapter(
+        return com.btaylor.emmaus.data.HandoutInputs(
             reference = "${bible.book(data.book)?.name ?: "Book ${data.book}"} ${data.chapter}",
             translationName = translation?.name ?: data.translation,
             credit = apiCopyright?.takeIf { it.isNotBlank() } ?: bible.credit(data.translation),

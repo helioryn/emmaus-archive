@@ -7,7 +7,28 @@ import java.time.LocalDate
  * on it, and the translation's credit line. Pure text, so it can be shared,
  * saved, or converted to PDF without the app's storage.
  */
+/** Everything a chapter handout needs, gathered once so every format matches. */
+data class HandoutInputs(
+    val reference: String,
+    val translationName: String,
+    val credit: String,
+    val verses: List<Pair<Int, String>>,
+    val notes: Map<Int, String>,
+    val exportedOn: LocalDate
+)
+
 object Handout {
+    fun chapter(
+        inputs: HandoutInputs
+    ): String = chapter(
+        reference = inputs.reference,
+        translationName = inputs.translationName,
+        credit = inputs.credit,
+        verses = inputs.verses,
+        notes = inputs.notes,
+        exportedOn = inputs.exportedOn
+    )
+
     fun chapter(
         reference: String,
         translationName: String,
