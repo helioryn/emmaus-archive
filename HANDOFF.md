@@ -1,9 +1,9 @@
 # Handoff — Emmaus
 
-**Date:** 1 December 2026
+**Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
-**Main:** `8db048d` (clean, pushed) · **CI:** green
-**Versions:** Android 1.5.0 (versionCode 13) · macOS 1.5.0 (build 10)
+**Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
+**Versions:** Android 1.6.0 (versionCode 14) · macOS 1.6.0 (build 11)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -35,6 +35,21 @@ See `docs/PRODUCT_STRATEGY.md`.
 8. macOS 1.5.0: Sparkle 2 updates, Translations catalog, reminders, onboarding.
 9. Docs: product strategy, technical audit, release roadmap/checklist, packs,
    migrations, live updates, promotion kit.
+10. 1.6.0 hardening: storage and search errors surfaced on both platforms (P0.2,
+    P0.7); Android search and study no longer crash on a database fault; macOS
+    recovers from a corrupt `user.db` instead of calling `fatalError`.
+11. Navigation: Android bottom bar and macOS sidebar reduced to Home, Read, Search,
+    Library, Notes, with a Library hub for the study tools.
+12. Onboarding asks the role (Reading / Studying / Teaching). It cannot be skipped,
+    and it sets the Strong's underline default.
+13. Parallel view: one extra translation, stacked under each verse on Android
+    phones, side by side on macOS.
+14. Android verse action bar (study, note, bookmark, highlight, read aloud, copy)
+    and a full-height Study panel.
+15. Home shows a "Start here" card until there are notes; chapter handouts export
+    as Markdown and PDF on both platforms, with the translation's credit line.
+16. Swift tests run under Xcode 27.2 (Sparkle rpath and a notification-centre
+    guard were needed). 1.6.0 review builds are on a draft release.
 
 ---
 
@@ -55,7 +70,18 @@ Run/test results at handoff:
 - **Onboarding**: Android verified end to end; macOS compiled and launched, not
   clicked through.
 
-CI green on the Sparkle commit and the docs commit.
+At 1.6.0, observed on this machine:
+
+- **76 Swift tests** (Xcode 27.2), **50 JVM**, **15 instrumented** on a Pixel 8
+  API 36 emulator, **lint clean**.
+- Checked by screenshot: the new navigation on both platforms, the role step, the
+  Start here card, the parallel view (phone and Mac), the Mac settings picker, the
+  Android action bar and full-height Study, and the Mac Library hub.
+- **Not** verified: the Android share sheet for handouts; PDF typography in a
+  viewer (the tests only prove valid multi-page files); the Android wide-screen
+  parallel layout (the emulator is a phone); Mac role-card click-through and the
+  handout save panels; highlight colours and copy on the action bar.
+- CI on the 1.6.0 push has not been observed yet.
 
 ---
 
@@ -69,6 +95,7 @@ CI green on the Sparkle commit and the docs commit.
 | Sparkle appcast | https://helioryn.github.io/emmaus/appcast.xml |
 | Landing page | https://helioryn.github.io/emmaus/ |
 | Privacy policy | https://helioryn.github.io/emmaus/privacy/ |
+| 1.6.0 review (draft) | https://github.com/helioryn/emmaus/releases/tag/untagged-5671c83918743b6fcbf1 |
 
 Local artifacts in `dist/` (gitignored): `Emmaus-1.5.0.apk`, `-core.apk`,
 `Emmaus-1.5.0.dmg`. `/Applications/Emmaus.app` is 1.5.0 (ad-hoc signed).
@@ -82,11 +109,13 @@ Local artifacts in `dist/` (gitignored): `Emmaus-1.5.0.apk`, `-core.apk`,
    public Mac channel until P0.3 is done.
 2. **Play closed testing.** AAB/upload key/assets ready; 12 testers × 14 continuous
    days not started. Play In-App Updates follow after this.
-3. **P0.2 Android storage errors** still swallowed in `UserStore.save/load/import`.
+3. **P0.2 Android storage errors** — surfaced in 1.6.0 (banner with Retry; an
+   unreadable `user.json` is copied aside). Write-first ordering is still pending.
 4. **Licensing/naming.** Confirm with API.Bible whether donations count as
    commercial; trademark search for “Emmaus”.
 5. **P0.6 onboarding** macOS clean-install click-through not done.
-6. **P0.7** DB/search errors not surfaced in the search UI.
+6. **P0.7** DB/search errors — surfaced in 1.6.0 on both platforms (search, study
+   and, on macOS, the lexicon).
 
 P1: accessibility passes, UI/instrumentation coverage, pack lifecycle hardening,
 default to core+packs, macOS update testing after notarization, diagnostics export.
@@ -135,6 +164,14 @@ network. `tools/ensure_sparkle.sh` downloads the official zip, checks its SHA-25
 and caches it under `~/Library/Caches/Emmaus/sparkle/2.10.1`; `build_app.sh` and
 `tools/test_swift.sh` embed/link it. Do not reintroduce the SwiftPM dependency.
 
+**Versioning:** every build or release increments the patch number (1.6.0, 1.6.1,
+…), never reusing a number. Bump `versionCode`/`versionName` in
+`android/app/build.gradle.kts`, `APP_VERSION`/`APP_BUILD` in `build_app.sh`, and the
+`EMMAUS_VERSION` default in `tools/release_macos.sh` together. See `AGENTS.md`.
+
+**Xcode:** installed at `/Applications/Xcode.app` (27.2); `tools/test_swift.sh`
+works. XCTest needs full Xcode, the Command Line Tools alone cannot run it.
+
 **Database migrations (Android):** read `docs/ANDROID_DATABASE_MIGRATIONS.md`.
 `DatabaseSchema.CURRENT` must equal the bundled DB's `meta.schema`. Bump both and
 add a migration when the schema changes. Never edit a shipped migration.
@@ -176,11 +213,11 @@ a runnable app with it.
 
 ## 10. Suggested next sequence
 
-1. P0.2 — Android storage errors surfaced like macOS.
-2. P0.6 — macOS onboarding clean-install pass.
-3. P0.5 — API.Bible donation question and name search (external).
-4. Start Play closed testing (calendar gate).
-5. Apple Developer account → notarize, then test Sparkle end to end.
+1. Review the 1.6.0 builds and close the unverified items above on a real device.
+2. P0.6 — macOS onboarding clean-install pass (the role step included).
+3. Start Play closed testing (calendar gate) — it needs 12 testers for 14 days.
+4. Apple Developer account → notarize, then test Sparkle end to end.
+5. P0.5 — API.Bible donation question and name search (external).
 6. Accessibility and UI tests.
 7. Only then: default core+packs, iOS, opt-in encrypted sync. No AI features
    before the study core is trusted.
