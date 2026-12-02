@@ -789,6 +789,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         user.setSetting("showStrongs", value)
     }
 
+    /** reading, study or teach. Studying and teaching start with word study marks on. */
+    fun setRole(role: String) {
+        user.setSetting("role", role)
+        updateShowStrongs(role != "reading")
+    }
+
     fun updateRedLetter(value: Boolean) {
         redLetter = value
         user.setSetting("redLetter", value)

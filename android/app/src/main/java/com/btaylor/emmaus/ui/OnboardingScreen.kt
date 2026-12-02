@@ -5,6 +5,7 @@ import android.app.TimePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,7 @@ import com.btaylor.emmaus.AppViewModel
 import com.btaylor.emmaus.data.PlanLibrary
 import com.btaylor.emmaus.notifications.Reminders
 
-private enum class OnboardingStep { WELCOME, APPEARANCE, LIBRARY, REMINDERS, PLAN, DONE }
+private enum class OnboardingStep { WELCOME, ROLE, APPEARANCE, LIBRARY, REMINDERS, PLAN, DONE }
 
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
@@ -56,6 +57,7 @@ fun OnboardingScreen(vm: AppViewModel) {
     val context = LocalContext.current
     var step by remember { mutableStateOf(OnboardingStep.WELCOME) }
     var planChoice by remember { mutableStateOf(vm.activePlanId) }
+    var roleChoice by remember { mutableStateOf(vm.user.setting("role").ifBlank { null }) }
     var remindersOn by remember { mutableStateOf(vm.user.boolSetting("reminders", false)) }
     var verseOn by remember { mutableStateOf(vm.user.boolSetting("verseOfDay", false)) }
     val notificationPermission = rememberLauncherForActivityResult(
@@ -85,8 +87,11 @@ fun OnboardingScreen(vm: AppViewModel) {
                 color = c.muted,
                 fontSize = 10.sp
             )
-            TextButton(onClick = { vm.finishOnboarding() }) {
-                Text("Skip", color = c.muted, fontSize = 11.sp)
+            // Skip is only offered once the role question is answered.
+            if (roleChoice != null) {
+                TextButton(onClick = { vm.finishOnboarding() }) {
+                    Text("Skip", color = c.muted, fontSize = 11.sp)
+                }
             }
         }
 
@@ -98,6 +103,10 @@ fun OnboardingScreen(vm: AppViewModel) {
         ) {
             when (step) {
                 OnboardingStep.WELCOME -> WelcomeStep()
+                OnboardingStep.ROLE -> RoleStep(roleChoice) {
+                    roleChoice = it
+                    vm.setRole(it)
+                }
                 OnboardingStep.APPEARANCE -> AppearanceStep(vm)
                 OnboardingStep.LIBRARY -> LibraryStep()
                 OnboardingStep.REMINDERS -> RemindersStep(
@@ -142,6 +151,7 @@ fun OnboardingScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.weight(1f))
             OutlinedButton(
+                enabled = step != OnboardingStep.ROLE || roleChoice != null,
                 onClick = {
                     if (step == OnboardingStep.DONE) {
                         PlanLibrary.definition(planChoice)?.let { vm.selectPlan(it) }
@@ -198,6 +208,35 @@ private fun WelcomeStep() {
                 Text(body, color = c.muted, fontSize = 10.5.sp, lineHeight = 14.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun RoleStep(selected: String?, onSelect: (String) -> Unit) {
+    val c = Emmaus.colors
+    StepHeading(
+        "What will you use Emmaus for?",
+        "This sets sensible defaults. You can change anything later in Settings."
+    )
+    listOf(
+        Triple("reading", "Reading", "Plain text. Tap a verse when you want to look something up."),
+        Triple("study", "Studying", "Word study marks on the text, and the study panel one tap away."),
+        Triple("teach", "Teaching", "Everything in Studying, with teaching tools as they arrive.")
+    ).forEach { (id, title, body) ->
+        val isSelected = selected == id
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (isSelected) c.accent.copy(alpha = 0.12f) else c.surface)
+                .border(1.dp, if (isSelected) c.accent else c.muted.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                .clickable { onSelect(id) }
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Text(title, color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(body, color = c.muted, fontSize = 10.5.sp, modifier = Modifier.padding(top = 3.dp))
+        }
+        Spacer(Modifier.height(10.dp))
     }
 }
 
