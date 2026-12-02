@@ -85,6 +85,10 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(app.selectedVerse == nil)
+            Divider()
+            Button("Export Chapter Handout…") { exportHandout() }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(app.chapterData == nil)
         }
 
         CommandMenu("View") {
@@ -113,6 +117,21 @@ struct AppCommands: Commands {
                 ForEach(AppTheme.allCases) { th in
                     Button(th.name) { app.setTheme(th) }
                 }
+            }
+        }
+    }
+
+    private func exportHandout() {
+        guard let markdown = app.chapterHandout() else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(app.chapterTitle) Handout.md"
+        panel.allowedContentTypes = [.plainText]
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                try markdown.write(to: url, atomically: true, encoding: .utf8)
+                app.toastMessage("Handout exported")
+            } catch {
+                app.toastMessage("Could not export the handout")
             }
         }
     }

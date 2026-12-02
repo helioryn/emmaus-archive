@@ -551,6 +551,27 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// The chapter on screen as a Markdown handout, or nil if no chapter is loaded.
+    func chapterHandout(exportedOn: Date = Date()) -> String? {
+        guard let data = chapterData else { return nil }
+        let notes = Dictionary(uniqueKeysWithValues: user.notes.values
+            .filter { $0.book == data.book && $0.chapter == data.chapter }
+            .map { ($0.verse, $0.body) })
+        let translation = bible.translation(data.translation)
+        let credit = [translation?.license, translation?.attribution]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: ". ")
+        return Handout.chapter(
+            reference: "\(bible.book(data.book)?.name ?? "Book \(data.book)") \(data.chapter)",
+            translationName: translation?.name ?? data.translation,
+            credit: credit,
+            verses: data.verses.map { (number: $0.number, text: $0.text) },
+            notes: notes,
+            exportedOn: exportedOn
+        )
+    }
+
     /// Drops an in-flight query, so its results cannot land after the field is cleared.
     func cancelSearch() {
         searchToken += 1
