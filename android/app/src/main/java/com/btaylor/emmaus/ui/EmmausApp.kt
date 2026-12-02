@@ -31,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -151,6 +152,8 @@ fun EmmausApp(vm: AppViewModel) {
 
         if (vm.availableUpdate != null) UpdateDialog(vm)
 
+        StorageBanner(vm)
+
         vm.toast?.let { message ->
             LaunchedEffect(message) {
                 delay(2200)
@@ -172,6 +175,45 @@ fun EmmausApp(vm: AppViewModel) {
                         .background(c.ink.copy(alpha = 0.94f))
                         .padding(horizontal = 16.dp, vertical = 9.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StorageBanner(vm: AppViewModel) {
+    val c = Emmaus.colors
+    val saveError = vm.user.saveError
+    val readError = vm.user.readError
+    if (saveError == null && readError == null) return
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(c.background)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                saveError ?: readError.orEmpty(),
+                color = c.red,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(6.dp))
+            if (saveError != null) {
+                TextButton(onClick = { vm.user.retrySave() }) {
+                    Text("Retry", color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                TextButton(onClick = { vm.user.dismissReadError() }) {
+                    Text("OK", color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

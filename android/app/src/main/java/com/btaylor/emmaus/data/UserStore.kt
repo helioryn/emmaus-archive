@@ -1,14 +1,27 @@
 package com.btaylor.emmaus.data
 
 import android.content.Context
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 
-class UserStore(context: Context) {
-    private val file = File(context.filesDir, "user.json")
+class UserStore(private val file: File) {
+    constructor(context: Context) : this(File(context.filesDir, "user.json"))
+
     private val lock = Any()
+
+    /** Set when the saved file existed but could not be parsed. A copy was kept. */
+    var readError by mutableStateOf<String?>(null)
+        private set
+
+    /** Set when the last write failed. Cleared by the next successful save. */
+    var saveError by mutableStateOf<String?>(null)
+        private set
 
     val notes = mutableStateMapOf<String, String>()
     val noteTimes = mutableStateMapOf<String, Long>()
@@ -41,52 +54,91 @@ class UserStore(context: Context) {
 
     private fun load() {
         if (!file.exists()) return
-        try {
-            val root = JSONObject(file.readText())
-            root.optJSONObject("notes")?.let { o ->
-                o.keys().forEach { k -> notes[k] = o.optString(k) }
-            }
-            root.optJSONObject("noteTimes")?.let { o ->
-                o.keys().forEach { k -> noteTimes[k] = o.optLong(k) }
-            }
-            root.optJSONObject("highlights")?.let { o ->
-                o.keys().forEach { k -> highlights[k] = o.optInt(k) }
-            }
-            root.optJSONObject("bookmarks")?.let { o ->
-                o.keys().forEach { k -> if (o.optBoolean(k)) bookmarks[k] = true }
-            }
-            root.optJSONObject("settings")?.let { o ->
-                o.keys().forEach { k -> settings[k] = o.optString(k) }
-            }
-            root.optJSONObject("history")?.let { o ->
-                o.keys().forEach { k -> history[k] = o.optLong(k) }
-            }
-            root.optJSONObject("activityDays")?.let { o ->
-                o.keys().forEach { k -> activityDays[k] = o.optLong(k) }
-            }
-            root.optJSONObject("planDays")?.let { o ->
-                o.keys().forEach { k -> planDays[k] = o.optLong(k) }
-            }
+        val root = try {
+            JSONObject(file.readText())
         } catch (_: Exception) {
+            readError = unreadableMessage(keepUnreadableCopy())
+            return
+        }
+        root.optJSONObject("notes")?.let { o ->
+            o.keys().forEach { k -> notes[k] = o.optString(k) }
+        }
+        root.optJSONObject("noteTimes")?.let { o ->
+            o.keys().forEach { k -> noteTimes[k] = o.optLong(k) }
+        }
+        root.optJSONObject("highlights")?.let { o ->
+            o.keys().forEach { k -> highlights[k] = o.optInt(k) }
+        }
+        root.optJSONObject("bookmarks")?.let { o ->
+            o.keys().forEach { k -> if (o.optBoolean(k)) bookmarks[k] = true }
+        }
+        root.optJSONObject("settings")?.let { o ->
+            o.keys().forEach { k -> settings[k] = o.optString(k) }
+        }
+        root.optJSONObject("history")?.let { o ->
+            o.keys().forEach { k -> history[k] = o.optLong(k) }
+        }
+        root.optJSONObject("activityDays")?.let { o ->
+            o.keys().forEach { k -> activityDays[k] = o.optLong(k) }
+        }
+        root.optJSONObject("planDays")?.let { o ->
+            o.keys().forEach { k -> planDays[k] = o.optLong(k) }
         }
     }
 
-    fun save() {
-        synchronized(lock) {
-            try {
-                val root = JSONObject()
-                root.put("notes", JSONObject(notes.toMap() as Map<*, *>))
-                root.put("noteTimes", JSONObject(noteTimes.toMap() as Map<*, *>))
-                root.put("highlights", JSONObject(highlights.toMap() as Map<*, *>))
-                root.put("bookmarks", JSONObject(bookmarks.toMap() as Map<*, *>))
-                root.put("settings", JSONObject(settings.toMap() as Map<*, *>))
-                root.put("history", JSONObject(history.toMap() as Map<*, *>))
-                root.put("activityDays", JSONObject(activityDays.toMap() as Map<*, *>))
-                root.put("planDays", JSONObject(planDays.toMap() as Map<*, *>))
-                writeAtomically(root.toString())
-            } catch (_: Exception) {
-            }
+    /**
+     * Copies an unparseable file aside before the next save replaces it. Returns the
+     * copy's name, or null if even the copy failed.
+     */
+    private fun keepUnreadableCopy(): String? {
+        val copy = File(file.parentFile, "${file.name}.unreadable-${System.currentTimeMillis()}")
+        return try {
+            file.copyTo(copy)
+            copy.name
+        } catch (_: Exception) {
+            null
         }
+    }
+
+    private fun unreadableMessage(copyName: String?): String =
+        if (copyName != null) {
+            "Your saved notes could not be read. A copy was kept as $copyName. Starting fresh."
+        } else {
+            "Your saved notes could not be read, and the copy could not be made. Starting fresh."
+        }
+
+    /**
+     * Writes the full snapshot. Returns false and sets [saveError] if the write fails.
+     * In-memory state is kept either way, so the next successful save writes everything.
+     */
+    fun save(): Boolean = synchronized(lock) {
+        try {
+            writeAtomically(snapshot())
+            saveError = null
+            true
+        } catch (_: Exception) {
+            saveError = "Couldn't save your notes and settings. Check available storage, then retry."
+            false
+        }
+    }
+
+    fun retrySave(): Boolean = save()
+
+    fun dismissReadError() {
+        readError = null
+    }
+
+    private fun snapshot(): String {
+        val root = JSONObject()
+        root.put("notes", JSONObject(notes.toMap() as Map<*, *>))
+        root.put("noteTimes", JSONObject(noteTimes.toMap() as Map<*, *>))
+        root.put("highlights", JSONObject(highlights.toMap() as Map<*, *>))
+        root.put("bookmarks", JSONObject(bookmarks.toMap() as Map<*, *>))
+        root.put("settings", JSONObject(settings.toMap() as Map<*, *>))
+        root.put("history", JSONObject(history.toMap() as Map<*, *>))
+        root.put("activityDays", JSONObject(activityDays.toMap() as Map<*, *>))
+        root.put("planDays", JSONObject(planDays.toMap() as Map<*, *>))
+        return root.toString()
     }
 
     /** Write + rename, so a crash mid-save cannot truncate the only copy. */
@@ -282,33 +334,35 @@ class UserStore(context: Context) {
         return root.toString(2)
     }
 
-    fun importJson(text: String) {
-        try {
-            val root = JSONObject(text)
-            root.optJSONObject("notes")?.let { o ->
-                o.keys().forEach { k -> notes[k] = o.optString(k) }
-            }
-            root.optJSONObject("noteTimes")?.let { o ->
-                o.keys().forEach { k -> noteTimes[k] = o.optLong(k) }
-            }
-            root.optJSONObject("highlights")?.let { o ->
-                o.keys().forEach { k -> highlights[k] = o.optInt(k) }
-            }
-            root.optJSONObject("bookmarks")?.let { o ->
-                o.keys().forEach { k -> if (o.optBoolean(k)) bookmarks[k] = true }
-            }
-            root.optJSONObject("history")?.let { o ->
-                o.keys().forEach { k -> history[k] = o.optLong(k) }
-            }
-            root.optJSONObject("activityDays")?.let { o ->
-                o.keys().forEach { k -> activityDays[k] = o.optLong(k) }
-            }
-            root.optJSONObject("planDays")?.let { o ->
-                o.keys().forEach { k -> planDays[k] = o.optLong(k) }
-            }
-            save()
-        } catch (_: Exception) {
+    /** Returns false if [text] is not a valid backup, or if the result could not be saved. */
+    fun importJson(text: String): Boolean {
+        val root = try {
+            JSONObject(text)
+        } catch (_: JSONException) {
+            return false
         }
+        root.optJSONObject("notes")?.let { o ->
+            o.keys().forEach { k -> notes[k] = o.optString(k) }
+        }
+        root.optJSONObject("noteTimes")?.let { o ->
+            o.keys().forEach { k -> noteTimes[k] = o.optLong(k) }
+        }
+        root.optJSONObject("highlights")?.let { o ->
+            o.keys().forEach { k -> highlights[k] = o.optInt(k) }
+        }
+        root.optJSONObject("bookmarks")?.let { o ->
+            o.keys().forEach { k -> if (o.optBoolean(k)) bookmarks[k] = true }
+        }
+        root.optJSONObject("history")?.let { o ->
+            o.keys().forEach { k -> history[k] = o.optLong(k) }
+        }
+        root.optJSONObject("activityDays")?.let { o ->
+            o.keys().forEach { k -> activityDays[k] = o.optLong(k) }
+        }
+        root.optJSONObject("planDays")?.let { o ->
+            o.keys().forEach { k -> planDays[k] = o.optLong(k) }
+        }
+        return save()
     }
 
     // Reading plans
