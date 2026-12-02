@@ -3,7 +3,9 @@ import XCTest
 @testable import Emmaus
 
 final class HandoutTests: XCTestCase {
-    private let day = Date(timeIntervalSince1970: 1_796_083_200) // 2026-11-30 UTC
+    /// Built from local components so the expected string does not depend on the
+    /// machine's timezone (an epoch constant failed on a UTC CI runner).
+    private let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 1))!
 
     func testIncludesTextCreditAndDate() {
         let md = Handout.chapter(
@@ -18,7 +20,7 @@ final class HandoutTests: XCTestCase {
         XCTAssertTrue(md.contains("**1** In the beginning was the Word."))
         XCTAssertTrue(md.contains("Scripture: Public domain."))
         XCTAssertFalse(md.contains("## Notes"))
-        XCTAssertTrue(md.hasSuffix("Prepared with Emmaus on 2026-11-30."))
+        XCTAssertTrue(md.hasSuffix("Prepared with Emmaus on 2026-12-01."))
     }
 
     func testNotesAreListedInVerseOrderWithLineBreaksFlattened() {
