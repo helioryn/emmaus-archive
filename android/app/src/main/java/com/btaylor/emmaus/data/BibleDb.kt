@@ -264,6 +264,17 @@ class BibleDb(private val context: Context) {
     fun book(id: Int): Book? = books.firstOrNull { it.id == id }
     fun translation(code: String): Translation? = translations.firstOrNull { it.code == code }
 
+    /** License and attribution text from the library, for handouts and credits. */
+    fun credit(code: String): String {
+        return runCatching {
+            db.rawQuery("SELECT license, attribution FROM translations WHERE code=?", arrayOf(code)).use { c ->
+                if (!c.moveToFirst()) return@use ""
+                listOfNotNull(c.getString(0)?.takeIf { it.isNotBlank() }, c.getString(1)?.takeIf { it.isNotBlank() })
+                    .joinToString(". ")
+            }
+        }.getOrDefault("")
+    }
+
     fun chapter(translation: String, book: Int, chapter: Int): ChapterData? {
         val verses = mutableListOf<Verse>()
         storeFor(translation).rawQuery(

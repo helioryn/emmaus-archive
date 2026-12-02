@@ -42,6 +42,14 @@ fun ExportDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 ExportOption(
+                    title = "Chapter handout",
+                    detail = "The chapter on screen, your notes on it, and the translation credit, as Markdown."
+                ) {
+                    vm.chapterHandout()?.let { share(context, it, "text/markdown", "Export handout") }
+                    onDismiss()
+                }
+                Spacer(Modifier.height(8.dp))
+                ExportOption(
                     title = "Markdown",
                     detail = "Readable notes and bookmarks, for Obsidian, Bear or a text editor."
                 ) {

@@ -552,6 +552,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun lastChapter(book: Int): Int? = user.lastChapter(book)
     fun chapterHasMarks(book: Int, chapter: Int): Boolean = user.chapterHasMarks(book, chapter)
     fun notesInBook(book: Int): List<BookNote> = user.notesInBook(book)
+
+    /** The chapter on screen as Markdown: text, your notes on it, and the credit line. */
+    fun chapterHandout(): String? {
+        val data = chapterData ?: return null
+        val notes = user.noteKeys().mapNotNull { key ->
+            val (book, chapter, verse) = user.parseKey(key) ?: return@mapNotNull null
+            if (book == data.book && chapter == data.chapter) verse to user.note(book, chapter, verse).orEmpty() else null
+        }.toMap()
+        val translation = bible.translation(data.translation)
+        return com.btaylor.emmaus.data.Handout.chapter(
+            reference = "${bible.book(data.book)?.name ?: "Book ${data.book}"} ${data.chapter}",
+            translationName = translation?.name ?: data.translation,
+            credit = apiCopyright?.takeIf { it.isNotBlank() } ?: bible.credit(data.translation),
+            verses = data.verses.map { it.number to it.text },
+            notes = notes,
+            exportedOn = LocalDate.now()
+        )
+    }
     fun recentNotes(limit: Int = 4): List<BookNote> = user.recentNotes(limit)
     fun recentReadings(limit: Int = 6): List<ReadingLocation> = user.recentReadings(limit)
     val streak: Int get() = user.streak
