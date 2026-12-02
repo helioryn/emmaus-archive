@@ -145,6 +145,42 @@ struct SettingsView: View {
         let t = app.theme
         return card("Reading", subtitle: "Choose the translation that opens by default.") {
             HStack {
+                Text("Reading voice")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(t.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { app.voiceID(for: app.activeTranslation.langCode) ?? "" },
+                    set: { app.setVoice($0.isEmpty ? nil : $0, for: app.activeTranslation.langCode) }
+                )) {
+                    Text("Automatic").tag("")
+                    let voices = app.availableVoices(for: app.activeTranslation.langCode)
+                    ForEach(["Female", "Male"], id: \.self) { gender in
+                        let group = voices.filter { $0.gender == gender }
+                        if !group.isEmpty {
+                            Section(gender) {
+                                ForEach(group) { voice in
+                                    Text(voice.label).tag(voice.id)
+                                }
+                            }
+                        }
+                    }
+                    let other = voices.filter { $0.gender == nil }
+                    if !other.isEmpty {
+                        Section("Other voices") {
+                            ForEach(other) { voice in
+                                Text(voice.label).tag(voice.id)
+                            }
+                        }
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 300)
+            }
+            Text("Voices you download in System Settings → Accessibility → Spoken Content appear here. Automatic uses the best installed voice.")
+                .font(.system(size: 9.5))
+                .foregroundColor(t.secondary)
+            HStack {
                 Text("Default translation")
                     .font(.system(size: 11.5))
                     .foregroundColor(t.secondary)
@@ -284,7 +320,7 @@ struct SettingsView: View {
     }
 
     private func voiceRow(_ name: String, _ code: String, _ sample: String, _ translit: String, theme t: Theme) -> some View {
-        let voice = SpeechService.voice(for: code)
+        let voice = SpeechService.voice(for: code, preferredID: app.voiceID(for: code))
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
@@ -304,7 +340,7 @@ struct SettingsView: View {
                 .foregroundColor(t.secondary.opacity(0.7))
                 .frame(width: 110, alignment: .leading)
             Button {
-                speech.speakWord(sample, language: code)
+                speech.speakWord(sample, language: code, preferredVoiceID: app.voiceID(for: code))
             } label: {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 10))

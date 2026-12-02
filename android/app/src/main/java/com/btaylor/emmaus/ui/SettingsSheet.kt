@@ -212,6 +212,49 @@ fun SettingsSheet(vm: AppViewModel) {
             Spacer(Modifier.height(18.dp))
             SectionLabel("Pronunciation")
             Spacer(Modifier.height(6.dp))
+            val lang = vm.activeTranslation.langCode
+            val choices = vm.voiceChoices(lang)
+            val chosen = vm.voiceFor(lang)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Reading voice", color = c.ink, fontSize = 13.sp)
+                    Text(
+                        if (choices.isEmpty()) "No offline voice installed for this language."
+                        else "Only on-device voices are listed.",
+                        color = c.muted,
+                        fontSize = 9.5.sp
+                    )
+                }
+                var voiceMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { voiceMenu = true }, shape = RoundedCornerShape(9.dp)) {
+                        Text(
+                            choices.firstOrNull { it.first == chosen }?.second ?: "Automatic",
+                            color = c.ink,
+                            fontSize = 12.sp
+                        )
+                    }
+                    DropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Automatic") },
+                            onClick = {
+                                vm.setVoice(lang, null)
+                                voiceMenu = false
+                            }
+                        )
+                        choices.forEach { (id, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    vm.setVoice(lang, id)
+                                    voiceMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             listOf(
                 Triple("Hebrew", "he", "בְּרֵאשִׁית"),
                 Triple("Greek", "grc", "ἀγάπη"),

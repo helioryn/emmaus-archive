@@ -861,13 +861,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Audio
 
     fun speakWord(text: String, lang: String, slow: Boolean = false) {
-        tts.speakWord(text, lang, slow)
+        tts.speakWord(text, lang, slow, voiceFor(lang))
     }
+
+    /** The voice chosen for a language, or null for the engine's default. */
+    fun voiceFor(lang: String): String? =
+        user.setting("voice.${lang.take(2)}").takeIf { it.isNotBlank() }
+
+    fun setVoice(lang: String, voiceId: String?) {
+        val key = "voice.${lang.take(2)}"
+        if (voiceId.isNullOrBlank()) user.removeSetting(key) else user.setSetting(key, voiceId)
+    }
+
+    /** Offline voices for the language being read, as (id, label) pairs. */
+    fun voiceChoices(lang: String): List<Pair<String, String>> =
+        tts.voiceLabels(lang).map { (voice, label) -> voice.name to label }
 
     fun speakChapter() {
         val verses = chapterData?.verses ?: return
         if (verses.isEmpty()) return
-        tts.speakChapter(verses.map { it.number to it.text }, activeTranslation.langCode)
+        tts.speakChapter(verses.map { it.number to it.text }, activeTranslation.langCode, voiceFor(activeTranslation.langCode))
     }
 
     fun toggleSpeech() {

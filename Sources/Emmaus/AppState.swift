@@ -580,6 +580,21 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// The voice chosen for a language, or nil for the best installed one.
+    func voiceID(for language: String) -> String? {
+        let value = user.string("voice.\(language.prefix(2))")
+        return value.isEmpty ? nil : value
+    }
+
+    func setVoice(_ id: String?, for language: String) {
+        // An empty value means Automatic; voiceID(for:) treats it as unset.
+        user.setSetting("voice.\(language.prefix(2))", id ?? "")
+    }
+
+    func availableVoices(for language: String) -> [VoiceDescriptor] {
+        SpeechService.descriptors(for: language)
+    }
+
     /// The chapter on screen as the content every handout format is built from.
     func handoutContent(exportedOn: Date = Date()) -> HandoutContent? {
         guard let data = chapterData else { return nil }
@@ -750,12 +765,20 @@ final class AppState: ObservableObject {
             return
         }
         guard let verses = chapterData?.verses else { return }
-        speech.speakChapter(verses.map { ($0.number, $0.text) }, language: activeTranslation.langCode)
+        speech.speakChapter(
+            verses.map { ($0.number, $0.text) },
+            language: activeTranslation.langCode,
+            preferredVoiceID: voiceID(for: activeTranslation.langCode)
+        )
     }
 
     func speakVerse() {
         guard let v = selectedVerse, let text = selectedVerseText else { return }
-        speech.speakWord(text, language: activeTranslation.langCode)
+        speech.speakWord(
+            text,
+            language: activeTranslation.langCode,
+            preferredVoiceID: voiceID(for: activeTranslation.langCode)
+        )
         _ = v
     }
 
