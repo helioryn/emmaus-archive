@@ -140,7 +140,7 @@ struct Smoke {
                 db: try Database(path: packsRoot + "/core.db", readonly: true),
                 packs: PackStore(directory: oneDir)
             )
-            check("only the copied pack is installed", onePack.installedPackCodes == ["LUT"])
+            check("only the copied pack is installed", onePack.packs?.codes() == ["LUT"])
             check("Thai is still missing", onePack.needsPack("THA"))
             try? FileManager.default.removeItem(at: oneDir)
         } else {
@@ -164,6 +164,31 @@ struct Smoke {
             SELECT COUNT(*) FROM occurrences o
             LEFT JOIN strongs s ON s.id = o.strongs WHERE s.id IS NULL
             """) == 0)
+
+        print("Personal data")
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("emmaus-user-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+
+        let healthyPath = scratch.appendingPathComponent("healthy.db")
+        let healthy = UserStore(path: healthyPath)
+        healthy.saveNote(book: 43, chapter: 1, verse: 1, body: "In the beginning")
+        check("healthy store reports no error", healthy.lastError == nil)
+        let reopened = UserStore(path: healthyPath)
+        equal("note survives a restart", reopened.note(book: 43, chapter: 1, verse: 1)?.body, "In the beginning")
+
+        let corruptPath = scratch.appendingPathComponent("user.db")
+        try Data("this is not a sqlite database".utf8).write(to: corruptPath)
+        let recovered = UserStore(path: corruptPath)
+        check("corrupt file is reported", recovered.lastError?.contains("could not be read") == true)
+        let kept = (try? FileManager.default.contentsOfDirectory(atPath: scratch.path)) ?? []
+        check("corrupt file is kept as a copy", kept.contains { $0.hasPrefix("user.db.unreadable-") })
+        recovered.saveNote(book: 43, chapter: 1, verse: 2, body: "Saved after recovery")
+        equal("store works after recovery", recovered.note(book: 43, chapter: 1, verse: 2)?.body, "Saved after recovery")
+        let afterRecovery = UserStore(path: corruptPath)
+        equal("new notebook persists", afterRecovery.note(book: 43, chapter: 1, verse: 2)?.body, "Saved after recovery")
+        check("new notebook opens without an error", afterRecovery.lastError == nil)
 
         finish()
     }

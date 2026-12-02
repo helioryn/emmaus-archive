@@ -62,14 +62,43 @@ final class UserStore: ObservableObject {
         } else {
             AppPaths.ensureSupportDirectory()
         }
-        do {
-            db = try Database(path: (path ?? AppPaths.userDatabase).path, readonly: false)
-        } catch {
-            fatalError("Could not open personal database: \(error)")
-        }
+        let (opened, problem) = Self.openRecoverably(at: path ?? AppPaths.userDatabase)
+        db = opened
+        lastError = problem
         createSchema()
         loadAll()
         purgeOldCloudCache()
+    }
+
+    /// Opens the personal database. A file that fails `quick_check` (or cannot be
+    /// opened) is moved aside with its WAL and SHM files, and a fresh one is created,
+    /// so the app still starts. If even that fails, notes live in memory for this
+    /// session and the user is told.
+    private static func openRecoverably(at url: URL) -> (Database, String?) {
+        if let existing = try? Database(path: url.path, readonly: false),
+           existing.scalarString("PRAGMA quick_check") == "ok" {
+            return (existing, nil)
+        }
+        let stamp = Int(Date().timeIntervalSince1970)
+        var kept = "a backup"
+        for suffix in ["", "-wal", "-shm"] {
+            let source = URL(fileURLWithPath: url.path + suffix)
+            guard FileManager.default.fileExists(atPath: source.path) else { continue }
+            let target = URL(fileURLWithPath: url.path + ".unreadable-\(stamp)" + suffix)
+            do {
+                try FileManager.default.moveItem(at: source, to: target)
+                if suffix.isEmpty { kept = target.lastPathComponent }
+            } catch {
+                kept = "a file that could not be moved"
+            }
+        }
+        if let fresh = try? Database(path: url.path, readonly: false) {
+            return (fresh, "Your personal data could not be read. It was kept as \(kept), and a new notebook was started.")
+        }
+        guard let memory = try? Database(path: ":memory:", readonly: false) else {
+            fatalError("SQLite could not open an in-memory database.")
+        }
+        return (memory, "Your notes and settings cannot be saved right now. Changes last until you quit Emmaus.")
     }
 
     private func createSchema() {
