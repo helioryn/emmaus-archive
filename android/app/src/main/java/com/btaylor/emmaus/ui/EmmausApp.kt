@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.btaylor.emmaus.AppViewModel
@@ -153,9 +154,12 @@ fun EmmausApp(vm: AppViewModel) {
 
         if (vm.availableUpdate != null) UpdateDialog(vm)
 
-        if (vm.screen == Screen.READ && !vm.overviewOpen && !vm.sheetOpen && !paneOpen &&
-            !vm.bookPickerOpen && !vm.settingsOpen && vm.selectedVerse != null
-        ) {
+        val actionBarVisible = vm.screen == Screen.READ && !vm.overviewOpen && !vm.sheetOpen &&
+            !paneOpen && !vm.bookPickerOpen && !vm.settingsOpen && vm.selectedVerse != null
+        // Keep notices clear of the action bar, which sits in the same slot.
+        val noticeLift = if (actionBarVisible) 154.dp else 92.dp
+
+        if (actionBarVisible) {
             Box(
                 Modifier.fillMaxSize().padding(bottom = 92.dp),
                 contentAlignment = Alignment.BottomCenter
@@ -164,7 +168,7 @@ fun EmmausApp(vm: AppViewModel) {
             }
         }
 
-        StorageBanner(vm)
+        StorageBanner(vm, bottomPadding = noticeLift)
 
         vm.toast?.let { message ->
             LaunchedEffect(message) {
@@ -173,8 +177,8 @@ fun EmmausApp(vm: AppViewModel) {
             }
             Box(
                 Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 92.dp),
+                    .fillMaxSize()
+                    .padding(bottom = noticeLift),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Text(
@@ -193,15 +197,15 @@ fun EmmausApp(vm: AppViewModel) {
 }
 
 @Composable
-private fun StorageBanner(vm: AppViewModel) {
+private fun StorageBanner(vm: AppViewModel, bottomPadding: Dp) {
     val c = Emmaus.colors
     val saveError = vm.user.saveError
     val readError = vm.user.readError
     if (saveError == null && readError == null) return
     Box(
         Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
+            .fillMaxSize()
+            .padding(start = 16.dp, end = 16.dp, bottom = bottomPadding),
         contentAlignment = Alignment.BottomCenter
     ) {
         Column(

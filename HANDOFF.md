@@ -3,7 +3,7 @@
 **Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
 **Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
-**Versions:** Android 1.6.0 (versionCode 14) · macOS 1.6.0 (build 11)
+**Versions:** Android 1.6.1 (versionCode 15) · macOS 1.6.1 (build 12)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -49,7 +49,9 @@ See `docs/PRODUCT_STRATEGY.md`.
 15. Home shows a "Start here" card until there are notes; chapter handouts export
     as Markdown and PDF on both platforms, with the translation's credit line.
 16. Swift tests run under Xcode 27.2 (Sparkle rpath and a notification-centre
-    guard were needed). 1.6.0 review builds are on a draft release.
+    guard were needed). Review builds are on a draft release.
+17. 1.6.1: short notices (toasts) were drawn at the top of the screen, over the
+    status bar; they now sit above the navigation bar and the action bar.
 
 ---
 
@@ -70,18 +72,21 @@ Run/test results at handoff:
 - **Onboarding**: Android verified end to end; macOS compiled and launched, not
   clicked through.
 
-At 1.6.0, observed on this machine:
+At 1.6.1, observed on this machine:
 
 - **76 Swift tests** (Xcode 27.2), **50 JVM**, **15 instrumented** on a Pixel 8
   API 36 emulator, **lint clean**.
-- Checked by screenshot: the new navigation on both platforms, the role step, the
-  Start here card, the parallel view (phone and Mac), the Mac settings picker, the
-  Android action bar and full-height Study, and the Mac Library hub.
-- **Not** verified: the Android share sheet for handouts; PDF typography in a
-  viewer (the tests only prove valid multi-page files); the Android wide-screen
-  parallel layout (the emulator is a phone); Mac role-card click-through and the
-  handout save panels; highlight colours and copy on the action bar.
-- CI on the 1.6.0 push has not been observed yet.
+- Checked by screenshot: the navigation on both platforms, the role step, the
+  Start here card, the parallel view on a phone and at tablet size, the action
+  bar, full-height Study, the Mac Library hub and settings picker, and the
+  toast sitting above the action bar.
+- Android handouts: the share sheet opens for the PDF (`John 1 Handout.pdf`) and
+  for Markdown (full text with the credit line); the PDF renders correctly in
+  Print preview. The macOS PDF was rendered through PDFKit and looks right.
+- Highlight persists (Notebook → Highlights); Copy puts the reference and text on
+  the clipboard (confirmed by the system preview).
+- **Not** verified: macOS role-card click-through and the handout save panels.
+- CI was green on the 1.6.0 push; 1.6.1 has not been pushed yet.
 
 ---
 
