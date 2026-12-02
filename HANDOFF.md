@@ -3,7 +3,7 @@
 **Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
 **Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
-**Versions:** Android 1.6.2 (versionCode 16) · macOS 1.6.2 (build 13)
+**Versions:** Android 1.6.3 (versionCode 17) · macOS 1.6.3 (build 14)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -52,6 +52,11 @@ See `docs/PRODUCT_STRATEGY.md`.
     guard were needed). Review builds are on a draft release.
 17. 1.6.1: short notices (toasts) were drawn at the top of the screen, over the
     status bar; they now sit above the navigation bar and the action bar.
+19. 1.6.3: share a verse as an image from the Android action bar and the macOS
+    Reading menu or verse context menu. One 1200×1500 portrait card with four
+    built-in backgrounds, verse, reference, translation, credit line and a small
+    EMMAUS mark. Text-only sharing for API.Bible texts, whose licences do not
+    allow republishing as images.
 18. 1.6.2: reading voice can be chosen per language on both platforms. macOS
     groups voices by male/female, labels quality, and hides the joke voices
     (Bells, Zarvox, ...). Android lists only on-device voices, so reading aloud
@@ -79,7 +84,7 @@ Run/test results at handoff:
 
 At 1.6.1, observed on this machine:
 
-- **81 Swift tests** (Xcode 27.2), **53 JVM**, **15 instrumented** on a Pixel 8
+- **85 Swift tests** (Xcode 27.2), **57 JVM**, **16 instrumented** on a Pixel 8
   API 36 emulator, **lint clean**.
 - Checked by screenshot: the navigation on both platforms, the role step, the
   Start here card, the parallel view on a phone and at tablet size, the action
@@ -93,9 +98,12 @@ At 1.6.1, observed on this machine:
 - Voice pickers: the macOS list resolves 27 English voices after filtering the
   novelty set, with male/female labels; the Android dropdown lists the emulator's
   eight on-device voices and the choice persists as `voice.en`.
+- Verse cards: rendered on both platforms and inspected (parchment and dark
+  palettes); the Android share sheet receives the PNG with a text fallback.
 - **Not** verified: the voices as heard (no audio capture here, and the emulator's
   voices are not representative of a phone's); macOS role-card click-through and
-  the handout save panels.
+  the handout save panels; the macOS share picker itself (the card render was
+  checked, the picker needs a click).
 - CI was green on the 1.6.0 push; 1.6.1 has not been pushed yet.
 
 ---

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.FormatColorFill
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,6 +96,7 @@ fun VerseActionBar(vm: AppViewModel) {
             ActionIcon(Icons.Outlined.VolumeUp, "Read aloud", c.accent) {
                 vm.tts.speakChapter(listOf(verse to text), vm.activeTranslation.langCode)
             }
+            ActionIcon(Icons.Outlined.Share, "Share verse", c.accent) { VerseCard.share(context, vm, verse) }
             ActionIcon(Icons.Outlined.ContentCopy, "Copy verse", c.accent) {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                 clipboard?.setPrimaryClip(ClipData.newPlainText(reference, "$reference\n$text"))

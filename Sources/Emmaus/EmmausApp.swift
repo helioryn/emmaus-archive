@@ -85,6 +85,9 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(app.selectedVerse == nil)
+            Button("Share Verse as Image…") { app.shareVerseCard() }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+                .disabled(app.selectedVerse == nil)
             Divider()
             Button("Export Chapter Handout as PDF…") { exportHandout() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])

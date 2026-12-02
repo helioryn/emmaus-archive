@@ -580,6 +580,35 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// A card to preview in the snapshot tool only.
+    @Published var cardPreview: VerseCardSpec?
+
+    /// Renders the selected verse as a card. Copyrighted online texts are copied as
+    /// text instead, because their licences do not allow republishing as images.
+    @discardableResult
+    func shareVerseCard() -> Bool {
+        guard let verse = selectedVerse, let text = selectedVerseText else { return false }
+        let tr = activeTranslation
+        let reference = "\(chapterTitle):\(verse)"
+        if tr.isRemote {
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString("\(reference) (\(tr.short))\n\(text)", forType: .string)
+            toastMessage("This translation can be shared as text only.")
+            return false
+        }
+        let spec = VerseCardSpec(
+            verseText: text.trimmingCharacters(in: .whitespacesAndNewlines),
+            reference: reference,
+            translationName: tr.name,
+            attribution: VerseCardSpec.creditLine(license: tr.license, attribution: tr.attribution),
+            background: Int.random(in: 0..<VerseCardSpec.paletteCount)
+        )
+        let ok = VerseCardShare.share(spec)
+        if !ok { toastMessage("Could not prepare the card.") }
+        return ok
+    }
+
     /// The voice chosen for a language, or nil for the best installed one.
     func voiceID(for language: String) -> String? {
         let value = user.string("voice.\(language.prefix(2))")

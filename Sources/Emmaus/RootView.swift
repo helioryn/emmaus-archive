@@ -289,6 +289,16 @@ struct RootView: View {
                 .environmentObject(app)
                 .environmentObject(user)
         }
+        .sheet(isPresented: Binding(
+            get: { app.cardPreview != nil },
+            set: { if !$0 { app.cardPreview = nil } }
+        )) {
+            if let spec = app.cardPreview {
+                VerseCardView(spec: spec)
+                    .padding(24)
+                    .background(app.theme.bg)
+            }
+        }
         .overlay(alignment: .bottom) {
             if let toast = app.toast {
                 ToastView(message: toast, theme: t)
@@ -355,6 +365,16 @@ enum SnapshotHook {
         if env["SELAH_SNAPSHOT_COMMAND"] == "1" { app.showCommandPalette = true }
         if env["SELAH_SNAPSHOT_ONBOARDING"] == "1" { app.showOnboarding = true }
         if let code = env["SELAH_SNAPSHOT_PARALLEL"], !code.isEmpty { app.previewParallel(code) }
+        if env["SELAH_SNAPSHOT_CARD"] == "1" {
+            let tr = app.activeTranslation
+            app.cardPreview = VerseCardSpec(
+                verseText: "In the beginning was the Word, and the Word was with God, and the Word was God.",
+                reference: "John 1:1",
+                translationName: tr.name,
+                attribution: VerseCardSpec.creditLine(license: tr.license, attribution: tr.attribution),
+                background: Int(env["SELAH_SNAPSHOT_CARD_BG"] ?? "") ?? 0
+            )
+        }
         let delay = Double(env["SELAH_SNAPSHOT_DELAY"] ?? "") ?? 2.0
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard let window = NSApp.windows.first(where: { $0.contentView != nil }),

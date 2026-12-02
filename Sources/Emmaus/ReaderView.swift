@@ -173,6 +173,10 @@ struct ReaderView: View {
                                             app.lookupStrongs(s)
                                         }
                                     },
+                                    onShare: {
+                                        app.selectedVerse = verse.number
+                                        app.shareVerseCard()
+                                    },
                                     onBookmark: {
                                         app.selectVerse(verse.number)
                                         app.toggleBookmark()
@@ -455,6 +459,7 @@ struct VerseBlock: View {
 
     let onSelect: () -> Void
     let onWord: (WordRun) -> Void
+    let onShare: () -> Void
     let onBookmark: () -> Void
     let onNote: () -> Void
     let onHighlight: (Int?) -> Void
@@ -598,6 +603,7 @@ struct VerseBlock: View {
     @ViewBuilder
     private var contextMenu: some View {
         Button("Copy \(ReferenceParser.label(book: book, chapter: chapter, verse: verse.number))", action: onCopy)
+        Button("Share as Image…", action: onShare)
         Divider()
         Menu("Highlight") {
             ForEach(0..<5, id: \.self) { i in
