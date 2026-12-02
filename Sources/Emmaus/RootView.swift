@@ -77,7 +77,7 @@ struct SidebarView: View {
     private var nav: some View {
         let t = app.theme
         return VStack(spacing: 2) {
-            ForEach([AppSection.home, .read, .search, .wordStudy, .dictionary, .topics, .plans, .packs, .notebook]) { item in
+            ForEach([AppSection.home, .read, .search, .library, .notebook]) { item in
                 Button {
                     app.section = item
                 } label: {
@@ -86,7 +86,7 @@ struct SidebarView: View {
                             .font(.system(size: 12.5, weight: .medium))
                             .frame(width: 17)
                         Text(item.title)
-                            .font(.system(size: 12.5, weight: app.section == item ? .semibold : .regular))
+                            .font(.system(size: 12.5, weight: isSelected(item) ? .semibold : .regular))
                         Spacer()
                         if item == .notebook, !user.notes.isEmpty {
                             Text("\(user.notes.count)")
@@ -97,12 +97,12 @@ struct SidebarView: View {
                                 .background(Capsule().fill(t.card))
                         }
                     }
-                    .foregroundColor(app.section == item ? t.accent : t.ink.opacity(0.85))
+                    .foregroundColor(isSelected(item) ? t.accent : t.ink.opacity(0.85))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
                     .background(
                         RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(app.section == item ? t.accent.opacity(0.11) : .clear)
+                            .fill(isSelected(item) ? t.accent.opacity(0.11) : .clear)
                     )
                     .contentShape(Rectangle())
                 }
@@ -112,11 +112,15 @@ struct SidebarView: View {
         }
     }
 
+    private func isSelected(_ item: AppSection) -> Bool {
+        app.section == item || (item == .library && AppSection.libraryTools.contains(app.section))
+    }
+
     private var books: some View {
         let t = app.theme
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel(text: "Library", theme: t)
+                SectionLabel(text: "Books", theme: t)
                 Spacer()
                 Text("\(app.bible.books.count) books")
                     .font(.system(size: 9.5))
@@ -252,6 +256,7 @@ struct RootView: View {
                     case .read:
                         if app.showBookOverview { BookOverviewView() } else { ReaderView() }
                     case .search: SearchView()
+                    case .library: LibraryView()
                     case .wordStudy: WordStudyView()
                     case .dictionary: DictionaryView()
                     case .topics: TopicsView()
