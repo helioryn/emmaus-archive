@@ -100,7 +100,7 @@ At 1.6.1, observed on this machine:
 | Sparkle appcast | https://helioryn.github.io/emmaus/appcast.xml |
 | Landing page | https://helioryn.github.io/emmaus/ |
 | Privacy policy | https://helioryn.github.io/emmaus/privacy/ |
-| 1.6.0 review (draft) | https://github.com/helioryn/emmaus/releases/tag/untagged-5671c83918743b6fcbf1 |
+| 1.6.1 review (prerelease) | https://github.com/helioryn/emmaus/releases/tag/review-1.6.1 |
 
 Local artifacts in `dist/` (gitignored): `Emmaus-1.5.0.apk`, `-core.apk`,
 `Emmaus-1.5.0.dmg`. `/Applications/Emmaus.app` is 1.5.0 (ad-hoc signed).
