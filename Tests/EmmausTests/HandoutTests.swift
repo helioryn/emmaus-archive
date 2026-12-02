@@ -1,3 +1,4 @@
+import PDFKit
 import XCTest
 @testable import Emmaus
 
@@ -35,5 +36,25 @@ final class HandoutTests: XCTestCase {
         }
         XCTAssertLessThan(first.lowerBound, third.lowerBound)
         XCTAssertFalse(md.contains("Scripture:"))
+    }
+
+    @MainActor
+    func testPDFIsPaginatedForALongChapter() throws {
+        let verses = (1...176).map { (number: $0, text: "Verse \($0) of a long psalm, with enough words to wrap across the page width.") }
+        let content = HandoutContent(
+            reference: "Psalms 119",
+            translationName: "King James Version",
+            credit: "Public domain.",
+            verses: verses,
+            notes: [1: "A note that is long enough to matter.", 88: "Another note."],
+            exportedOn: day
+        )
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("handout-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        XCTAssertTrue(Handout.writePDF(content, to: url))
+        let pages = try XCTUnwrap(PDFDocument(url: url)).pageCount
+        XCTAssertGreaterThanOrEqual(pages, 3)
     }
 }

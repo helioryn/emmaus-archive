@@ -551,8 +551,8 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// The chapter on screen as a Markdown handout, or nil if no chapter is loaded.
-    func chapterHandout(exportedOn: Date = Date()) -> String? {
+    /// The chapter on screen as the content every handout format is built from.
+    func handoutContent(exportedOn: Date = Date()) -> HandoutContent? {
         guard let data = chapterData else { return nil }
         let notes = Dictionary(uniqueKeysWithValues: user.notes.values
             .filter { $0.book == data.book && $0.chapter == data.chapter }
@@ -562,7 +562,7 @@ final class AppState: ObservableObject {
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: ". ")
-        return Handout.chapter(
+        return HandoutContent(
             reference: "\(bible.book(data.book)?.name ?? "Book \(data.book)") \(data.chapter)",
             translationName: translation?.name ?? data.translation,
             credit: credit,

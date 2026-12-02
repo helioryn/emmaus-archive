@@ -86,8 +86,10 @@ struct AppCommands: Commands {
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(app.selectedVerse == nil)
             Divider()
-            Button("Export Chapter Handout…") { exportHandout() }
+            Button("Export Chapter Handout as PDF…") { exportHandout() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(app.chapterData == nil)
+            Button("Export Chapter Handout as Markdown…") { exportMarkdownHandout() }
                 .disabled(app.chapterData == nil)
         }
 
@@ -122,17 +124,29 @@ struct AppCommands: Commands {
     }
 
     private func exportHandout() {
-        guard let markdown = app.chapterHandout() else { return }
+        guard let content = app.handoutContent() else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(app.chapterTitle) Handout.pdf"
+        panel.allowedContentTypes = [.pdf]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if Handout.writePDF(content, to: url) {
+            app.toastMessage("Handout exported")
+        } else {
+            app.toastMessage("Could not export the handout")
+        }
+    }
+
+    private func exportMarkdownHandout() {
+        guard let content = app.handoutContent() else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(app.chapterTitle) Handout.md"
         panel.allowedContentTypes = [.plainText]
-        if panel.runModal() == .OK, let url = panel.url {
-            do {
-                try markdown.write(to: url, atomically: true, encoding: .utf8)
-                app.toastMessage("Handout exported")
-            } catch {
-                app.toastMessage("Could not export the handout")
-            }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try content.markdown().write(to: url, atomically: true, encoding: .utf8)
+            app.toastMessage("Handout exported")
+        } catch {
+            app.toastMessage("Could not export the handout")
         }
     }
 }
