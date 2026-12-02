@@ -217,6 +217,13 @@ final class BibleStore {
         return rows.map(strongsFromRow)
     }
 
+    /// Like `searchStrongs`, but a database failure is returned instead of looking like "no match".
+    func searchStrongsReportingErrors(_ query: String, limit: Int = 60) -> (entries: [StrongsEntry], error: String?) {
+        db.clearError()
+        let entries = searchStrongs(query, limit: limit)
+        return (entries, entries.isEmpty ? db.lastError : nil)
+    }
+
     func occurrences(strongs: String, limit: Int = 500) -> [Occurrence] {
         let rows = db.rows(
             "SELECT strongs,book,chapter,verse,form,morph FROM occurrences WHERE strongs=? ORDER BY book,chapter,verse LIMIT ?",

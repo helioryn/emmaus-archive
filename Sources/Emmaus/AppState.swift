@@ -118,6 +118,8 @@ final class AppState: ObservableObject {
 
     @Published var wordStudyQuery: String = ""
     @Published var wordStudyResults: [StrongsEntry] = []
+    /// Set when the lexicon search failed in the database, as opposed to finding nothing.
+    @Published var wordStudyError: String?
 
     @Published var noteFocusRequest: Int = 0
     private var fetchTask: Task<Void, Never>?
@@ -642,6 +644,7 @@ final class AppState: ObservableObject {
 
     func runWordStudy() {
         let q = wordStudyQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        wordStudyError = nil
         guard !q.isEmpty else { wordStudyResults = []; return }
         let upper = q.uppercased()
         if upper.range(of: #"^[HG]\s*0*\d{1,5}[A-Z]?$"#, options: .regularExpression) != nil {
@@ -652,7 +655,9 @@ final class AppState: ObservableObject {
                 return
             }
         }
-        wordStudyResults = bible.searchStrongs(q)
+        let outcome = bible.searchStrongsReportingErrors(q)
+        wordStudyResults = outcome.entries
+        wordStudyError = outcome.error
     }
 
     // MARK: - Bible tools

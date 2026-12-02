@@ -265,6 +265,13 @@ struct WordStudyView: View {
                 }
                 Spacer()
             }
+        } else if let problem = app.wordStudyError, app.wordStudyResults.isEmpty {
+            VStack(spacing: 10) {
+                EmptyState(icon: "exclamationmark.triangle", title: "Lexicon could not be searched",
+                           message: problem, theme: t)
+                Button("Try again") { app.runWordStudy() }
+                    .buttonStyle(.bordered)
+            }
         } else if app.wordStudyResults.isEmpty {
             EmptyState(icon: "magnifyingglass", title: "No lexicon match",
                        message: "Try a Strong's number such as G26, or a simpler English word.",
