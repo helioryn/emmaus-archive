@@ -132,6 +132,7 @@ struct IconButton: View {
 struct PrimaryButtonStyle: ButtonStyle {
     var theme: Theme
     var tint: Color? = nil
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -141,7 +142,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill((tint ?? theme.accent).opacity(configuration.isPressed ? 0.8 : 1))
+                    .fill((tint ?? theme.accent).opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35))
             )
             .contentShape(Rectangle())
     }

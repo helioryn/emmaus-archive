@@ -1,11 +1,33 @@
 import SwiftUI
 
+/// What the reader is for. Chosen once in onboarding; it only sets defaults.
+enum StudyRole: String, CaseIterable, Identifiable {
+    case reading, study, teach
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .reading: return "Reading"
+        case .study: return "Studying"
+        case .teach: return "Teaching"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .reading: return "Plain text. Tap a verse when you want to look something up."
+        case .study: return "Word study marks on the text, and the study panel one tap away."
+        case .teach: return "Everything in Studying, with teaching tools as they arrive."
+        }
+    }
+}
+
 struct OnboardingView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var user: UserStore
 
-    @State private var step = 0
-    private let lastStep = 5
+    /// SELAH_SNAPSHOT_ONBOARDING_STEP lets the snapshot tool open a given step.
+    @State private var step = Int(ProcessInfo.processInfo.environment["SELAH_SNAPSHOT_ONBOARDING_STEP"] ?? "") ?? 0
+    @State private var role: StudyRole?
+    private let lastStep = 6
 
     var body: some View {
         let t = app.theme
@@ -18,11 +40,13 @@ struct OnboardingView: View {
                 Text("\(step + 1) / \(lastStep + 1)")
                     .font(.system(size: 10))
                     .foregroundColor(t.secondary)
-                Button("Skip") { finish() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11))
-                    .foregroundColor(t.secondary)
-                    .padding(.leading, 8)
+                if role != nil {
+                    Button("Skip") { finish() }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11))
+                        .foregroundColor(t.secondary)
+                        .padding(.leading, 8)
+                }
             }
             .padding(.horizontal, 26)
             .padding(.top, 18)
@@ -31,10 +55,11 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     switch step {
                     case 0: welcome(t)
-                    case 1: appearance(t)
-                    case 2: library(t)
-                    case 3: reminders(t)
-                    case 4: plan(t)
+                    case 1: roleStep(t)
+                    case 2: appearance(t)
+                    case 3: library(t)
+                    case 4: reminders(t)
+                    case 5: plan(t)
                     default: done(t)
                     }
                 }
@@ -54,6 +79,7 @@ struct OnboardingView: View {
                     if step == lastStep { finish() } else { step += 1 }
                 }
                 .buttonStyle(PrimaryButtonStyle(theme: t))
+                .disabled(step == 1 && role == nil)
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 18)
@@ -103,6 +129,43 @@ struct OnboardingView: View {
             bullet("The study desk is one tap away", "Tap a word for Strong's, morphology and every occurrence.", t)
             bullet("Your notes stay yours", "Highlights, notes and history never leave the device.", t)
         }
+    }
+
+    private func roleStep(_ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            heading("What will you use Emmaus for?",
+                    "This sets sensible defaults. You can change anything later in Settings.", t)
+            ForEach(StudyRole.allCases) { option in
+                Button {
+                    choose(option)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(option.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(t.ink)
+                        Text(option.detail)
+                            .font(.system(size: 11.5))
+                            .foregroundColor(t.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(role == option ? t.accentSoft : t.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(
+                        role == option ? t.accent : t.border.opacity(0.7),
+                        lineWidth: role == option ? 1.5 : 0.7
+                    ))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func choose(_ option: StudyRole) {
+        role = option
+        user.setSetting("role", option.rawValue)
+        app.showStrongs = option != .reading
+        user.setSetting("showStrongs", option != .reading)
     }
 
     private func appearance(_ t: Theme) -> some View {
