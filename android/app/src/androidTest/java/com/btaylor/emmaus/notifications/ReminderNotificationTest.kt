@@ -31,6 +31,11 @@ class ReminderNotificationTest {
                 """{"settings":{"reminders":"1","activePlan":"bible-year"},"planDays":{}}"""
             )
             Reminders.notifyNow(context)
+            // Posting is asynchronous; the notification can lag the call by a moment.
+            val deadline = System.currentTimeMillis() + 3_000
+            while (manager.activeNotifications.none { it.id == 1001 } && System.currentTimeMillis() < deadline) {
+                Thread.sleep(100)
+            }
             assertTrue(manager.activeNotifications.any { it.id == 1001 })
         } finally {
             manager.cancel(1001)
