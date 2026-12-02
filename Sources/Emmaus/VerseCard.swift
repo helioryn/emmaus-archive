@@ -108,12 +108,18 @@ struct VerseCardView: View {
 }
 
 enum VerseCardShare {
+    /// The card at 2×, 1200×1500 pixels.
+    @MainActor
+    static func image(_ spec: VerseCardSpec) -> NSImage? {
+        let renderer = ImageRenderer(content: VerseCardView(spec: spec))
+        renderer.scale = 2
+        return renderer.nsImage
+    }
+
     /// Writes a 2× PNG and opens the system share picker on the key window.
     @MainActor
     static func share(_ spec: VerseCardSpec) -> Bool {
-        let renderer = ImageRenderer(content: VerseCardView(spec: spec))
-        renderer.scale = 2
-        guard let image = renderer.nsImage else { return false }
+        guard let image = image(spec) else { return false }
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Emmaus Verse.png")
         guard let tiff = image.tiffRepresentation,

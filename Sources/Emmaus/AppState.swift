@@ -583,27 +583,84 @@ final class AppState: ObservableObject {
     /// A card to preview in the snapshot tool only.
     @Published var cardPreview: VerseCardSpec?
 
-    /// Renders the selected verse as a card. Copyrighted online texts are copied as
-    /// text instead, because their licences do not allow republishing as images.
-    @discardableResult
-    func shareVerseCard() -> Bool {
-        guard let verse = selectedVerse, let text = selectedVerseText else { return false }
+    /// The card for the selected verse, or nil when the text may not be republished
+    /// as an image (API.Bible texts).
+    func makeVerseCardSpec() -> VerseCardSpec? {
+        guard let verse = selectedVerse, let text = selectedVerseText else { return nil }
         let tr = activeTranslation
-        let reference = "\(chapterTitle):\(verse)"
-        if tr.isRemote {
-            let pb = NSPasteboard.general
-            pb.clearContents()
-            pb.setString("\(reference) (\(tr.short))\n\(text)", forType: .string)
-            toastMessage("This translation can be shared as text only.")
-            return false
-        }
-        let spec = VerseCardSpec(
+        guard !tr.isRemote else { return nil }
+        return VerseCardSpec(
             verseText: text.trimmingCharacters(in: .whitespacesAndNewlines),
-            reference: reference,
+            reference: "\(chapterTitle):\(verse)",
             translationName: tr.name,
             attribution: VerseCardSpec.creditLine(license: tr.license, attribution: tr.attribution),
             background: Int.random(in: 0..<VerseCardSpec.paletteCount)
         )
+    }
+
+    /// Copies the card image, which social sites accept by pasting into their composer.
+    @discardableResult
+    func copyVerseCardImage() -> Bool {
+        guard let spec = makeVerseCardSpec(), let image = VerseCardShare.image(spec) else {
+            copyVerseText()
+            return false
+        }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.writeObjects([image])
+        toastMessage("Card copied — paste it into your post.")
+        return true
+    }
+
+    func copyVerseText() {
+        guard !copyVerse().isEmpty else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(copyVerse(), forType: .string)
+        toastMessage("Verse copied")
+    }
+
+    /// Opens X's composer with the reference, leaving the card on the clipboard to paste.
+    func postVerseToX() {
+        let tr = activeTranslation
+        guard let verse = selectedVerse else { return }
+        let copied = copyVerseCardImage()
+        let text = "\(chapterTitle):\(verse) (\(tr.short))"
+        var components = URLComponents(string: "https://x.com/intent/post")
+        components?.queryItems = [URLQueryItem(name: "text", value: text)]
+        if let url = components?.url { NSWorkspace.shared.open(url) }
+        toastMessage(copied ? "Card copied — paste it into the post." : "This translation shares as text.")
+    }
+
+    /// Saves the card as a PNG.
+    func saveVerseCard() {
+        guard let spec = makeVerseCardSpec(), let image = VerseCardShare.image(spec) else {
+            toastMessage("This translation can be shared as text only.")
+            return
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(spec.reference) Emmaus.png"
+        panel.allowedContentTypes = [.png]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else { return }
+        do {
+            try png.write(to: url)
+            toastMessage("Card saved")
+        } catch {
+            toastMessage("Could not save the card")
+        }
+    }
+
+    /// System share sheet (AirDrop, Messages, Mail, ...). X is not offered by macOS.
+    @discardableResult
+    func shareVerseCard() -> Bool {
+        guard let spec = makeVerseCardSpec() else {
+            copyVerseText()
+            toastMessage("This translation can be shared as text only.")
+            return false
+        }
         let ok = VerseCardShare.share(spec)
         if !ok { toastMessage("Could not prepare the card.") }
         return ok

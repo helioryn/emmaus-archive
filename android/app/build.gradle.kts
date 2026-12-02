@@ -21,8 +21,8 @@ android {
         applicationId = "com.btaylor.emmaus"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.6.3"
+        versionCode = 18
+        versionName = "1.6.4"
         resourceConfigurations += listOf("en")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

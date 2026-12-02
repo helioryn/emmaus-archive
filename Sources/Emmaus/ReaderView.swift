@@ -27,6 +27,13 @@ struct ReaderView: View {
                 header
                 Divider().overlay(t.border.opacity(0.7))
                 content
+                    .overlay(alignment: .bottomTrailing) {
+                        if app.selectedVerse != nil {
+                            VerseActionsBar()
+                                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.14), value: app.selectedVerse)
             }
         }
     }
