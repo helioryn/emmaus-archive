@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 
-enum class Screen { HOME, READ, SEARCH, WORD, NOTEBOOK, PLANS, PACKS }
+enum class Screen { HOME, READ, SEARCH, LIBRARY, WORD, NOTEBOOK, PLANS, PACKS }
 enum class SheetTab(val label: String) {
     STUDY("Study"), WORD("Word"), ORIGINAL("Original"), COMPARE("Compare"), NOTES("Notes")
 }
