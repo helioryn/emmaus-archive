@@ -127,7 +127,8 @@ fun ReaderScreen(vm: AppViewModel, listState: LazyListState) {
                             highlight = vm.highlight(verse.number),
                             speaking = vm.tts.currentVerse == verse.number,
                             onSelect = { vm.selectVerse(verse.number) },
-                            onWord = { run -> run.strongs.firstOrNull()?.let { vm.selectWord(verse.number, it) } }
+                            onWord = { run -> run.strongs.firstOrNull()?.let { vm.selectWord(verse.number, it) } },
+                            parallel = vm.parallelVerses[verse.number]
                         )
                     }
                     item(key = "footer") { ChapterFooter(vm) }
@@ -288,7 +289,8 @@ private fun VerseRow(
     highlight: Int?,
     speaking: Boolean,
     onSelect: () -> Unit,
-    onWord: (WordRun) -> Unit
+    onWord: (WordRun) -> Unit,
+    parallel: String? = null
 ) {
     val c = Emmaus.colors
     val background = when {
@@ -301,28 +303,68 @@ private fun VerseRow(
         buildRuns(verse)
     }
     val direction = if (vm.activeTranslation.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+    val wide = LocalConfiguration.current.screenWidthDp >= 720
+    val showParallel = !parallel.isNullOrBlank()
+
+    @Composable
+    fun Words(modifier: Modifier) {
         FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(background)
-                .clickable(onClick = onSelect)
-                // One TalkBack stop per verse; word study stays in the study sheet.
-                .clearAndSetSemantics {
-                    contentDescription = "Verse ${verse.number}, ${verse.text}"
-                    this.selected = selected
-                    onClick(label = "Select verse") {
-                        onSelect()
-                        true
-                    }
-                }
-                .padding(horizontal = 11.dp, vertical = 7.dp),
+            modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             runs.forEach { run ->
                 WordChip(vm = vm, run = run, onSelect = onSelect, onWord = onWord)
+            }
+        }
+    }
+
+    val parallelStyle = TextStyle(
+        fontFamily = ReadingFont,
+        fontSize = (vm.fontSize - 3).sp,
+        lineHeight = (vm.fontSize + 1).sp
+    )
+
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        val container = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(background)
+            .clickable(onClick = onSelect)
+            // One TalkBack stop per verse; word study stays in the study sheet.
+            .clearAndSetSemantics {
+                contentDescription = if (showParallel) {
+                    "Verse ${verse.number}, ${verse.text}. ${vm.parallelCode}: $parallel"
+                } else {
+                    "Verse ${verse.number}, ${verse.text}"
+                }
+                this.selected = selected
+                onClick(label = "Select verse") {
+                    onSelect()
+                    true
+                }
+            }
+            .padding(horizontal = 11.dp, vertical = 7.dp)
+
+        when {
+            !showParallel -> Words(container)
+            wide -> Row(container, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Words(Modifier.weight(1f))
+                Text(
+                    parallel.orEmpty(),
+                    color = c.muted,
+                    style = parallelStyle,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            else -> Column(container) {
+                Words(Modifier.fillMaxWidth())
+                Text(
+                    parallel.orEmpty(),
+                    color = c.muted,
+                    style = parallelStyle,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
         }
     }

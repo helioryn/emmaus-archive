@@ -34,6 +34,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -171,6 +173,40 @@ fun SettingsSheet(vm: AppViewModel) {
                     onCheckedChange = { vm.updateRedLetter(it) },
                     colors = SwitchDefaults.colors(checkedTrackColor = c.accent)
                 )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Parallel translation", color = c.ink, fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                var pickerOpen by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { pickerOpen = true }, shape = RoundedCornerShape(9.dp)) {
+                        Text(
+                            vm.parallelCode.ifBlank { "Off" }.let { code -> vm.bible.translation(code)?.short ?: "Off" },
+                            color = c.ink,
+                            fontSize = 12.sp
+                        )
+                    }
+                    DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Off") },
+                            onClick = {
+                                vm.setParallel("")
+                                pickerOpen = false
+                            }
+                        )
+                        vm.bible.translations
+                            .filter { !it.isOnline && it.code != vm.translationCode && vm.bible.isInstalled(it.code) }
+                            .forEach { tr ->
+                                DropdownMenuItem(
+                                    text = { Text("${tr.short} · ${tr.name}") },
+                                    onClick = {
+                                        vm.setParallel(tr.code)
+                                        pickerOpen = false
+                                    }
+                                )
+                            }
+                    }
+                }
             }
 
             Spacer(Modifier.height(18.dp))

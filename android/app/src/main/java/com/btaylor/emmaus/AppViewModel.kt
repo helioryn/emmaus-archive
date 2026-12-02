@@ -443,6 +443,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             chapterData = outcome.data
             apiCopyright = outcome.copyright
             loading = false
+            refreshParallel()
             if (outcome.data == null) {
                 error = outcome.error ?: "This chapter is not available in ${activeTranslation.short}."
             }
@@ -621,6 +622,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         else if (bookId > 1) {
             val prev = bible.book(bookId - 1)
             open(bookId - 1, prev?.chapters ?: 1)
+        }
+    }
+
+    /** Second translation shown beside the first. Blank means off. */
+    var parallelCode by mutableStateOf(user.setting("parallel"))
+        private set
+    /** Verse number -> text of [parallelCode] for the chapter on screen. */
+    var parallelVerses by mutableStateOf<Map<Int, String>>(emptyMap())
+        private set
+
+    fun setParallel(code: String) {
+        parallelCode = code
+        user.setSetting("parallel", code)
+        refreshParallel()
+    }
+
+    private fun refreshParallel() {
+        val code = parallelCode
+        val book = bookId
+        val ch = chapter
+        val tr = bible.translation(code)
+        if (code.isBlank() || code == translationCode || tr == null || tr.isOnline) {
+            parallelVerses = emptyMap()
+            return
+        }
+        viewModelScope.launch {
+            val verses = withContext(Dispatchers.IO) {
+                runCatching { bible.chapter(code, book, ch)?.verses?.associate { it.number to it.text } }
+                    .getOrNull()
+            }
+            if (code == parallelCode && book == bookId && ch == chapter) {
+                parallelVerses = verses ?: emptyMap()
+            }
         }
     }
 
