@@ -112,6 +112,10 @@ final class AppState: ObservableObject {
 
     @Published var searchQuery: String = ""
     @Published var searchTranslation: String = "KJV"
+    /// Second translation shown beside the first. Empty means off.
+    @Published private(set) var parallelCode: String = ""
+    /// Verse number -> text of `parallelCode` for the chapter on screen.
+    @Published private(set) var parallelVerses: [Int: String] = [:]
     @Published var searchScope: SearchScope = .all
     @Published var searchResults: [SearchHit] = []
     /// Set when the last search failed in the database, as opposed to finding nothing.
@@ -238,6 +242,7 @@ final class AppState: ObservableObject {
         chapter = user.int("chapter", 1)
         selectedVerse = user.int("selectedVerse", 0) > 0 ? user.int("selectedVerse", 0) : nil
         searchTranslation = user.string("searchTranslation", "KJV")
+        parallelCode = user.string("parallel", "")
     }
 
     func saveSettings() {
@@ -286,6 +291,30 @@ final class AppState: ObservableObject {
         }
         user.recordHistory(book: bookId, chapter: chapter)
         savePosition()
+        refreshParallel()
+    }
+
+    func setParallel(_ code: String) {
+        parallelCode = code
+        user.setSetting("parallel", code)
+        refreshParallel()
+    }
+
+    /// Shows a parallel translation without saving it. Used by the snapshot tool only.
+    func previewParallel(_ code: String) {
+        parallelCode = code
+        refreshParallel()
+    }
+
+    /// Reads the parallel translation for the chapter on screen. Remote translations are skipped.
+    private func refreshParallel() {
+        guard !parallelCode.isEmpty, parallelCode != activeTranslation.code,
+              let tr = bible.translation(parallelCode), !tr.isRemote,
+              let data = bible.chapter(translation: tr.code, book: bookId, chapter: chapter) else {
+            parallelVerses = [:]
+            return
+        }
+        parallelVerses = Dictionary(uniqueKeysWithValues: data.verses.map { ($0.number, $0.text) })
     }
 
     private func plainChapter(verses: [Int: String]) -> ChapterData {

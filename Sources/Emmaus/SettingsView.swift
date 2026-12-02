@@ -119,6 +119,19 @@ struct SettingsView: View {
             }
             .font(.system(size: 11.5))
             .toggleStyle(EmmausToggleStyle(theme: t))
+            HStack(spacing: 12) {
+                Text("Parallel translation").font(.system(size: 11.5)).foregroundColor(t.secondary)
+                Picker("", selection: Binding(get: { app.parallelCode }, set: { app.setParallel($0) })) {
+                    Text("Off").tag("")
+                    ForEach(app.bible.translations.filter {
+                        !$0.isRemote && $0.code != app.activeTranslation.code && app.bible.isInstalled($0.code)
+                    }) { tr in
+                        Text("\(tr.short) · \(tr.name)").tag(tr.code)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 260)
+            }
         }
         .onChange(of: app.fontSize) { _, _ in app.saveSettings() }
         .onChange(of: app.lineSpacing) { _, _ in app.saveSettings() }

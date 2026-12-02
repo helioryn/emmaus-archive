@@ -354,6 +354,7 @@ enum SnapshotHook {
         if env["SELAH_SNAPSHOT_OVERVIEW"] == "1" { app.openBookOverview(book: app.bookId) }
         if env["SELAH_SNAPSHOT_COMMAND"] == "1" { app.showCommandPalette = true }
         if env["SELAH_SNAPSHOT_ONBOARDING"] == "1" { app.showOnboarding = true }
+        if let code = env["SELAH_SNAPSHOT_PARALLEL"], !code.isEmpty { app.previewParallel(code) }
         let delay = Double(env["SELAH_SNAPSHOT_DELAY"] ?? "") ?? 2.0
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard let window = NSApp.windows.first(where: { $0.contentView != nil }),

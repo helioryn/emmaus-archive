@@ -165,6 +165,7 @@ struct ReaderView: View {
                                     showStrongs: app.showStrongs,
                                     showRedLetter: app.showRedLetter,
                                     showNumbers: app.showVerseNumbers,
+                                    parallel: app.parallelVerses[verse.number],
                                     onSelect: { app.selectVerse(verse.number) },
                                     onWord: { run in
                                         app.selectVerse(verse.number)
@@ -449,6 +450,8 @@ struct VerseBlock: View {
     let showStrongs: Bool
     let showRedLetter: Bool
     let showNumbers: Bool
+    /// Text of the parallel translation for this verse, shown beside the words.
+    var parallel: String? = nil
 
     let onSelect: () -> Void
     let onWord: (WordRun) -> Void
@@ -461,6 +464,26 @@ struct VerseBlock: View {
     let onCompare: () -> Void
 
     @EnvironmentObject var user: UserStore
+
+    private var wordFlow: some View {
+        FlowLayout(spacing: 0, lineSpacing: lineSpacing * 0.55) {
+            ForEach(runs) { run in
+                WordChip(
+                    run: run,
+                    theme: theme,
+                    fontSize: fontSize,
+                    serif: serif,
+                    showStrongs: showStrongs,
+                    showRedLetter: showRedLetter,
+                    onTap: {
+                        if run.isVerseNumber || run.strongs.isEmpty { onSelect() }
+                        else { onWord(run) }
+                    }
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     var body: some View {
         Group {
@@ -478,24 +501,17 @@ struct VerseBlock: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .environment(\.layoutDirection, .rightToLeft)
-            } else {
-                FlowLayout(spacing: 0, lineSpacing: lineSpacing * 0.55) {
-                    ForEach(runs) { run in
-                        WordChip(
-                            run: run,
-                            theme: theme,
-                            fontSize: fontSize,
-                            serif: serif,
-                            showStrongs: showStrongs,
-                            showRedLetter: showRedLetter,
-                            onTap: {
-                                if run.isVerseNumber || run.strongs.isEmpty { onSelect() }
-                                else { onWord(run) }
-                            }
-                        )
-                    }
+            } else if let parallel, !parallel.isEmpty {
+                HStack(alignment: .top, spacing: 24) {
+                    wordFlow
+                    Text(parallel)
+                        .font(Typography.reading(size: fontSize - 2, serif: serif))
+                        .foregroundColor(theme.secondary)
+                        .lineSpacing(lineSpacing * 0.5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                wordFlow
             }
         }
         .padding(.horizontal, 12)
