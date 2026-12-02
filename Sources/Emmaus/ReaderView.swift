@@ -27,13 +27,6 @@ struct ReaderView: View {
                 header
                 Divider().overlay(t.border.opacity(0.7))
                 content
-                    .overlay(alignment: .bottomTrailing) {
-                        if app.selectedVerse != nil {
-                            VerseActionsBar()
-                                .transition(.opacity.combined(with: .move(edge: .bottom)))
-                        }
-                    }
-                    .animation(.easeOut(duration: 0.14), value: app.selectedVerse)
             }
         }
     }
@@ -557,6 +550,16 @@ struct VerseBlock: View {
         .accessibilityAction(named: "Bookmark") { onBookmark() }
         .accessibilityAction(named: "Add note") { onNote() }
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .overlay(alignment: .bottomTrailing) {
+            if isSelected {
+                // Hangs off the bottom-right corner of the verse it belongs to,
+                // just outside the highlight, without reflowing the text.
+                VerseActionsBar()
+                    .offset(x: 4, y: 13)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: isSelected)
     }
 
     private var background: Color {

@@ -3,7 +3,7 @@
 **Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
 **Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
-**Versions:** Android 1.6.4 (versionCode 18) · macOS 1.6.4 (build 15)
+**Versions:** Android 1.6.5 (versionCode 19) · macOS 1.6.5 (build 16)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -56,6 +56,8 @@ See `docs/PRODUCT_STRATEGY.md`.
     (study, note, highlight, share, copy, read aloud, bookmark). Share offers the
     system sheet, Copy Image, Post to X, Save Image and Copy Text, because macOS
     no longer lists X or other social services in its share sheet.
+21. 1.6.5: the strip is anchored to the selected verse, half outside its
+    bottom-right corner, rather than pinned to the bottom of the pane.
 19. 1.6.3: share a verse as an image from the Android action bar and the macOS
     Reading menu or verse context menu. One 1200×1500 portrait card with four
     built-in backgrounds, verse, reference, translation, credit line and a small
