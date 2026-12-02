@@ -18,8 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -89,12 +89,12 @@ fun EmmausApp(vm: AppViewModel) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 NavigationBar(containerColor = c.surfaceAlt, contentColor = c.ink) {
-                    // Five is the practical limit; Search lives in the top bars.
+                    // Five is the practical limit. Plans, packs and word study live in Library.
                     val items = listOf(
                         Triple(Screen.HOME, "Home", Icons.Filled.Home),
                         Triple(Screen.READ, "Read", Icons.Filled.MenuBook),
-                        Triple(Screen.PLANS, "Plans", Icons.Outlined.CalendarMonth),
-                        Triple(Screen.PACKS, "Packs", Icons.Outlined.CloudDownload),
+                        Triple(Screen.SEARCH, "Search", Icons.Outlined.Search),
+                        Triple(Screen.LIBRARY, "Library", Icons.Outlined.LibraryBooks),
                         Triple(Screen.NOTEBOOK, "Notes", Icons.Outlined.Create)
                     )
                     items.forEach { (screen, label, icon) ->
@@ -137,6 +137,7 @@ fun EmmausApp(vm: AppViewModel) {
                         Screen.SEARCH -> SearchScreen(vm)
                         Screen.PLANS -> PlansScreen(vm)
                         Screen.PACKS -> PacksScreen(vm)
+                        Screen.LIBRARY -> LibraryScreen(vm)
                         Screen.WORD -> WordStudyScreen(vm)
                         Screen.NOTEBOOK -> NotebookScreen(vm)
                     }
