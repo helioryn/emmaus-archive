@@ -33,7 +33,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity)
                     VStack(spacing: 18) {
                         planCard
-                        statsCard
+                        studyCard
                         quickCard
                     }
                     .frame(width: 300)
@@ -251,6 +251,42 @@ struct HomeView: View {
                     }
                 }
                 .buttonStyle(SoftButtonStyle(theme: t))
+            }
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 12).fill(t.card))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(t.border.opacity(0.7), lineWidth: 0.7))
+    }
+
+    /// Zero-count tiles teach nothing to a new reader, so until there are marks
+    /// the card shows tips for the role chosen in onboarding.
+    @ViewBuilder private var studyCard: some View {
+        if user.notes.isEmpty && user.highlights.isEmpty && user.bookmarks.isEmpty {
+            startHereCard
+        } else {
+            statsCard
+        }
+    }
+
+    private var startHereCard: some View {
+        let t = app.theme
+        let studying = user.string("role") == "study" || user.string("role") == "teach"
+        let tips = studying ? [
+            "Click any word for its Strong's number, original form and every occurrence.",
+            "Click a verse number to open cross-references, commentary and the original language.",
+            "Open Library, then Word Study, to explore a Hebrew or Greek word directly.",
+        ] : [
+            "Click a verse number to see its cross-references and commentary.",
+            "Search finds any word in the translation you are reading.",
+            "Pick a reading plan in Library when you want a path through Scripture.",
+        ]
+        return VStack(alignment: .leading, spacing: 9) {
+            SectionLabel(text: "Start here", theme: t)
+            ForEach(tips, id: \.self) { tip in
+                Text(tip)
+                    .font(.system(size: 11.5))
+                    .foregroundColor(t.ink.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(16)

@@ -109,7 +109,9 @@ fun HomeScreen(vm: AppViewModel) {
             }
 
             item {
-                StatsRow(
+                if (vm.user.notes.isEmpty() && vm.user.highlights.isEmpty() && vm.user.bookmarks.isEmpty()) {
+                    StartHereCard(role = vm.user.setting("role"))
+                } else StatsRow(
                     chapters = vm.user.chaptersRead,
                     notes = vm.user.notes.size,
                     bookmarks = vm.user.bookmarks.size
@@ -344,6 +346,41 @@ private fun VerseOfDayCard(reference: String, text: String, onOpen: () -> Unit) 
         Row {
             Spacer(Modifier.weight(1f))
             Text("Open passage →", color = c.accent, fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun StartHereCard(role: String) {
+    val c = Emmaus.colors
+    val tips = if (role == "study" || role == "teach") {
+        listOf(
+            "Tap a word in the text for its Strong's number, original form and every occurrence.",
+            "Tap a verse number to open cross-references and commentary.",
+            "Open Library, then Word study, to explore a Hebrew or Greek word directly."
+        )
+    } else {
+        listOf(
+            "Tap a verse number to see its cross-references and commentary.",
+            "Search finds any word in the translation you are reading.",
+            "Pick a reading plan in Library when you want a path through Scripture."
+        )
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.surface)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Text("START HERE", color = c.muted, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
+        tips.forEach { tip ->
+            Text(
+                tip,
+                color = c.ink,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(top = 9.dp)
+            )
         }
     }
 }
