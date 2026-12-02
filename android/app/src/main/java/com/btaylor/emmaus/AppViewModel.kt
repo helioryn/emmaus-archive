@@ -131,6 +131,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var searchQuery by mutableStateOf("")
     var searchScope by mutableStateOf(SearchScope.All)
     var searchResults by mutableStateOf<List<SearchHit>>(emptyList())
+    /** Set when the last search failed. Distinct from "no results". */
+    var searchError by mutableStateOf<String?>(null)
+        private set
     var searching by mutableStateOf(false)
     var hasSearched by mutableStateOf(false)
     /** Guards against a slower earlier query landing after a newer one. */
@@ -639,13 +642,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val b = bookId
             val c = chapter
             val result = withContext(Dispatchers.IO) {
-                val refs = bible.crossReferences(b, c, verse, 30)
-                val comm = bible.commentary(b, c, verse)
-                val inter = bible.interlinear(b, c, verse)
-                val v = chapterData?.verses?.firstOrNull { it.number == verse }
-                val ids = v?.tokens?.flatMap { it.strongs }?.distinct() ?: emptyList()
-                val words = ids.mapNotNull { bible.strongs(it) }
-                Quad(refs, comm, inter, words)
+                runCatching {
+                    val refs = bible.crossReferences(b, c, verse, 30)
+                    val comm = bible.commentary(b, c, verse)
+                    val inter = bible.interlinear(b, c, verse)
+                    val v = chapterData?.verses?.firstOrNull { it.number == verse }
+                    val ids = v?.tokens?.flatMap { it.strongs }?.distinct() ?: emptyList()
+                    val words = ids.mapNotNull { bible.strongs(it) }
+                    Quad(refs, comm, inter, words)
+                }
+            }.getOrElse {
+                toast = "Study notes could not be loaded."
+                return@launch
             }
             crossRefs = result.refs
             commentary = result.commentary
@@ -687,6 +695,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun runSearch() {
         val q = searchQuery.trim()
         searchGeneration++
+        searchError = null
         if (q.isEmpty()) {
             searchResults = emptyList()
             hasSearched = false
@@ -711,9 +720,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         searching = true
         hasSearched = true
         viewModelScope.launch {
-            val hits = withContext(Dispatchers.IO) { bible.search(q, translation, scope) }
+            val result = withContext(Dispatchers.IO) {
+                runCatching { bible.search(q, translation, scope) }
+            }
             if (generation != searchGeneration) return@launch
-            searchResults = hits
+            searchResults = result.getOrDefault(emptyList())
+            searchError = result.exceptionOrNull()?.let {
+                it.message?.takeIf { m -> m.isNotBlank() } ?: "The library could not be searched."
+            }
             searching = false
         }
     }
@@ -730,11 +744,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val strongMatch = Regex("^[HG]\\s*0*\\d{1,5}[A-Z]?$").matches(q.uppercase())
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                if (strongMatch) {
-                    listOfNotNull(bible.strongs(q))
-                } else {
-                    bible.searchStrongs(q)
+                runCatching {
+                    if (strongMatch) {
+                        listOfNotNull(bible.strongs(q))
+                    } else {
+                        bible.searchStrongs(q)
+                    }
                 }
+            }.getOrElse {
+                toast = "Word study could not be loaded."
+                return@launch
             }
             wordResults = result
             wordSelected = result.firstOrNull()

@@ -29,8 +29,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -110,6 +112,19 @@ fun SearchScreen(vm: AppViewModel) {
         when {
             vm.searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.accent)
+            }
+            vm.searchError != null -> Box(
+                Modifier.fillMaxSize().padding(30.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Search could not finish", color = c.ink, fontFamily = ReadingFont, fontSize = 20.sp)
+                    Text(vm.searchError.orEmpty(), color = c.red, fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = { vm.runSearch() }) {
+                        Text("Try again", color = c.accent, fontSize = 12.sp)
+                    }
+                }
             }
             vm.hasSearched && vm.searchResults.isEmpty() -> Box(
                 Modifier.fillMaxSize().padding(30.dp),
