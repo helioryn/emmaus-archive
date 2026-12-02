@@ -13,3 +13,9 @@ Key rules:
 - Sparkle is intentionally **not** a SwiftPM dependency; use
   `tools/ensure_sparkle.sh` (see the handoff).
 - Android database schema changes: `docs/ANDROID_DATABASE_MIGRATIONS.md`.
+- **Version bumps.** Every new build or release increments the patch number:
+  1.6.0 → 1.6.1 → 1.6.2, and so on. Never rebuild or re-upload an existing
+  version number. Bump all of these together so the platforms agree:
+  `versionCode` (add 1, never reuse a value) and `versionName` in
+  `android/app/build.gradle.kts`; `APP_VERSION` and `APP_BUILD` in
+  `build_app.sh`; and the `EMMAUS_VERSION` default in `tools/release_macos.sh`.
