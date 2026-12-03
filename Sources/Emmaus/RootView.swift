@@ -289,6 +289,10 @@ struct RootView: View {
                 .environmentObject(app)
                 .environmentObject(user)
         }
+        .sheet(item: $app.dictionaryDetail) { entry in
+            DictionaryDetailView(entry: entry)
+                .environmentObject(app)
+        }
         .sheet(isPresented: $app.showReferenceJump) {
             ReferenceJumpView()
                 .environmentObject(app)

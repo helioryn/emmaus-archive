@@ -151,7 +151,12 @@ struct ReaderView: View {
         let t = app.theme
         return ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                ZStack(alignment: .topLeading) {
+                    // Behind the text: a tap that misses a verse clears the selection.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { app.clearSelection() }
+                    VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 1).id("top")
                     chapterHeading
                     if app.isLoading {
@@ -278,12 +283,16 @@ struct ReaderView: View {
                 .padding(.top, 34)
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity)
+                }
             }
             .coordinateSpace(name: "reader")
             // Reopen where the chapter was left, not at verse 1.
             .task(id: "\(app.bookId)-\(app.chapter)") {
                 try? await Task.sleep(nanoseconds: 80_000_000)
-                if let verse = app.savedVerse(book: app.bookId, chapter: app.chapter) {
+                if app.suppressResumeOnce {
+                    app.suppressResumeOnce = false
+                    proxy.scrollTo("top", anchor: .top)
+                } else if let verse = app.savedVerse(book: app.bookId, chapter: app.chapter) {
                     proxy.scrollTo("verse-\(verse)", anchor: .top)
                 } else {
                     proxy.scrollTo("top", anchor: .top)

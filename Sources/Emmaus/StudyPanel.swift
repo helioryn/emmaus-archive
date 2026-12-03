@@ -380,18 +380,34 @@ struct StudyPanel: View {
             if !dictionary.isEmpty {
                 SectionLabel(text: "Dictionary", theme: t)
                 ForEach(dictionary.prefix(3)) { entry in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(entry.headword)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(t.ink)
-                        Text(entry.body)
-                            .font(.system(size: 10.5))
-                            .foregroundColor(t.secondary)
-                            .lineLimit(3)
+                    Button {
+                        app.dictionaryDetail = entry
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(entry.headword)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(t.ink)
+                                Spacer()
+                                Text(entry.source)
+                                    .font(.system(size: 8.5))
+                                    .foregroundColor(t.secondary)
+                            }
+                            Text(entry.body)
+                                .font(.system(size: 10.5))
+                                .foregroundColor(t.secondary)
+                                .lineLimit(3)
+                                .multilineTextAlignment(.leading)
+                            Text("Read the full entry")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundColor(t.accent)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(t.card))
+                        .contentShape(Rectangle())
                     }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(t.card))
+                    .buttonStyle(.plain)
                 }
             }
 

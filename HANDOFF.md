@@ -3,7 +3,7 @@
 **Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
 **Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
-**Versions:** Android 1.6.7 (versionCode 21) · macOS 1.6.7 (build 18)
+**Versions:** Android 1.6.8 (versionCode 22) · macOS 1.6.8 (build 19)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -58,6 +58,12 @@ See `docs/PRODUCT_STRATEGY.md`.
     no longer lists X or other social services in its share sheet.
 21. 1.6.5: the strip is anchored to the selected verse, half outside its
     bottom-right corner, rather than pinned to the bottom of the pane.
+24. 1.6.8: next/previous chapter starts at the top (the list had kept its offset
+    because verse rows were keyed by number only; keys now include book and
+    chapter, and next/previous suppress the resume). Clicking empty space clears
+    the selected verse and its action strip on both platforms. Dictionary
+    entries are tappable and open a scrollable sheet with the full text, instead
+    of being cut off at three lines.
 23. 1.6.7: sharing carries the verse, the Bible by name and the text (card, X
     post and plain-text share). Tapping a word now works in untagged
     translations: the Word tab shows dictionary matches and other occurrences,

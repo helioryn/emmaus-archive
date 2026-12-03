@@ -446,7 +446,11 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Set by next/previous so a chapter change starts at the top.
+    var suppressResumeOnce = false
+
     func nextChapter() {
+        suppressResumeOnce = true
         let total = activeBook?.chapters ?? 1
         if chapter < total {
             open(book: bookId, chapter: chapter + 1)
@@ -456,6 +460,7 @@ final class AppState: ObservableObject {
     }
 
     func previousChapter() {
+        suppressResumeOnce = true
         if chapter > 1 {
             open(book: bookId, chapter: chapter - 1)
         } else if bookId > 1 {
@@ -499,6 +504,14 @@ final class AppState: ObservableObject {
         selectedStrongs = nil
         user.setSetting("translation", code)
         loadChapter(keepSelection: true)
+    }
+
+    /// Full text of a dictionary entry, shown in a sheet when the preview is clipped.
+    @Published var dictionaryDetail: DictionaryEntry?
+
+    /// Clears the selected verse, so its tint and action strip go away.
+    func clearSelection() {
+        selectedVerse = nil
     }
 
     func selectVerse(_ v: Int) {

@@ -2,6 +2,7 @@ package com.btaylor.emmaus.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,10 +117,15 @@ fun ReaderScreen(vm: AppViewModel, listState: LazyListState) {
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(horizontal = if (wide) 40.dp else 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    // Taps that miss a verse (the gaps and the space below) clear the selection.
+                    modifier = Modifier.fillMaxSize().clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { vm.clearSelection() }
                 ) {
                     item(key = "heading") { ChapterHeading(vm) }
-                    items(data.verses, key = { it.number }) { verse ->
+                    items(data.verses, key = { "${data.book}-${data.chapter}-${it.number}" }) { verse ->
                         VerseRow(
                             vm = vm,
                             verse = verse,

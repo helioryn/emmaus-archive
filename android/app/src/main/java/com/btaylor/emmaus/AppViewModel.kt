@@ -532,7 +532,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Reading position, so a chapter reopens where it was left. */
     private var positionSavedAt = 0L
 
+    /** Set by next/previous so a chapter change starts at the top, not at an old mark. */
+    private var suppressResume = false
+
     fun resumeIndex(): Int {
+        if (suppressResume) {
+            suppressResume = false
+            return 0
+        }
         val data = chapterData ?: return 0
         val verse = user.setting("pos.${data.book}.${data.chapter}").toIntOrNull() ?: return 0
         val index = data.verses.indexOfFirst { it.number == verse }
@@ -635,12 +642,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun nextChapter() {
+        suppressResume = true
         val book = activeBook ?: return
         if (chapter < book.chapters) open(bookId, chapter + 1)
         else if (bookId < 66) open(bookId + 1, 1)
     }
 
     fun previousChapter() {
+        suppressResume = true
         if (chapter > 1) open(bookId, chapter - 1)
         else if (bookId > 1) {
             val prev = bible.book(bookId - 1)
@@ -689,6 +698,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loadChapter()
     }
 
+    /** Clears the selected verse, so its tint and action bar go away. */
+    fun clearSelection() {
+        selectedVerse = null
+    }
+
     /** Selects a verse and shows its actions. Tapping it again clears the selection. */
     fun pickVerse(verse: Int) {
         selectedVerse = if (selectedVerse == verse) null else verse
@@ -720,6 +734,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** Full text of a dictionary entry, shown when the inline preview is clipped. */
+    var dictionaryDetail by mutableStateOf<DictionaryEntry?>(null)
 
     fun clearWordLookup() {
         wordTextQuery = null

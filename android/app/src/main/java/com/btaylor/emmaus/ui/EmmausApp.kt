@@ -161,6 +161,7 @@ fun EmmausApp(vm: AppViewModel) {
         }
 
         if (vm.availableUpdate != null) UpdateDialog(vm)
+        if (vm.dictionaryDetail != null) DictionaryDetailDialog(vm)
 
         val actionBarVisible = vm.screen == Screen.READ && !vm.overviewOpen && !vm.sheetOpen &&
             !paneOpen && !vm.bookPickerOpen && !vm.settingsOpen && vm.selectedVerse != null

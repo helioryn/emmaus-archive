@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -379,10 +380,16 @@ private fun WordTextLookup(vm: AppViewModel, query: String) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(9.dp))
                         .background(c.surfaceAlt)
+                        .clickable { vm.dictionaryDetail = entry }
                         .padding(10.dp)
                 ) {
-                    Text(entry.headword, color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(entry.headword, color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f))
+                        Text(entry.source, color = c.muted, fontSize = 8.5.sp)
+                    }
                     Text(entry.body, color = c.muted, fontSize = 10.5.sp, maxLines = 3, modifier = Modifier.padding(top = 2.dp))
+                    Text("Read the full entry", color = c.accent, fontSize = 9.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 3.dp))
                 }
             }
         }
@@ -458,6 +465,46 @@ private fun WordHint(vm: AppViewModel) {
                 fontSize = 9.5.sp,
                 modifier = Modifier.padding(top = 10.dp)
             )
+        }
+    }
+}
+
+/** Full entry text, in a scrollable overlay. */
+@Composable
+fun DictionaryDetailDialog(vm: AppViewModel) {
+    val c = Emmaus.colors
+    val entry = vm.dictionaryDetail ?: return
+    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.dictionaryDetail = null }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(c.surface)
+                .padding(18.dp)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(entry.headword, color = c.ink, fontFamily = ReadingFont, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(entry.source, color = c.muted, fontSize = 9.5.sp)
+                }
+                Text(
+                    "Close",
+                    color = c.accent,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { vm.dictionaryDetail = null }
+                        .padding(6.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(
+                Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(entry.body, color = c.ink.copy(alpha = 0.92f), fontSize = 12.sp, lineHeight = 18.sp)
+            }
         }
     }
 }
