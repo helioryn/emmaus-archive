@@ -16,7 +16,9 @@ struct HomeView: View {
     }
 
     private var lastLocation: Location {
-        user.lastReading ?? Location(book: 43, chapter: 3, verse: nil)
+        // Fall back to the reader's position, not a hardcoded John 3, which also
+        // happens to be where the best-known daily verse sits.
+        user.lastReading ?? Location(book: app.bookId, chapter: app.chapter, verse: nil)
     }
 
     var body: some View {

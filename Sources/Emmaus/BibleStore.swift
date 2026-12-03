@@ -209,12 +209,21 @@ final class BibleStore {
     }
 
     func searchStrongs(_ query: String, limit: Int = 60) -> [StrongsEntry] {
-        let q = "%\(query)%"
-        let rows = db.rows(
-            "SELECT * FROM strongs WHERE id LIKE ? OR lemma LIKE ? OR translit LIKE ? OR gloss LIKE ? OR definition LIKE ? ORDER BY id LIMIT ?",
-            [q, q, q, q, q, limit]
-        )
-        return rows.map(strongsFromRow)
+        let terms = StrongsSearch.terms(for: query)
+        guard !terms.isEmpty else { return [] }
+        let columns = ["id", "lemma", "translit", "gloss", "kjv_usage", "definition"]
+        var predicates: [String] = []
+        var args: [Any?] = []
+        for term in terms {
+            for column in columns {
+                predicates.append("\(column) LIKE ?")
+                args.append("%\(term)%")
+            }
+        }
+        args.append(600)
+        let whereClause = predicates.joined(separator: " OR ")
+        let rows = db.rows("SELECT * FROM strongs WHERE \(whereClause) LIMIT ?", args)
+        return StrongsSearch.ranked(rows.map(strongsFromRow), query: query, limit: limit)
     }
 
     /// Like `searchStrongs`, but a database failure is returned instead of looking like "no match".

@@ -86,7 +86,8 @@ fun EmmausApp(vm: AppViewModel) {
             enabled = vm.overviewOpen && !vm.sheetOpen && !vm.bookPickerOpen && !vm.settingsOpen
         ) { vm.closeOverview() }
         BackHandler(enabled = vm.screen != Screen.HOME && !vm.sheetOpen && !vm.bookPickerOpen && !vm.settingsOpen) {
-            vm.screen = Screen.HOME
+            // Study tools live under Library, so back returns there rather than Home.
+            vm.screen = if (vm.screen in listOf(Screen.WORD, Screen.PLANS, Screen.PACKS)) Screen.LIBRARY else Screen.HOME
         }
         BackHandler(
             enabled = vm.screen == Screen.PLANS && vm.openPlanId != null &&

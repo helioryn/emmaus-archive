@@ -445,13 +445,18 @@ class BibleDb(private val context: Context) {
     }
 
     fun searchStrongs(query: String, limit: Int = 60): List<StrongsEntry> {
-        val q = "%$query%"
+        val terms = StrongsSearch.terms(query)
+        if (terms.isEmpty()) return emptyList()
+        val columns = listOf("id", "lemma", "translit", "gloss", "kjv_usage", "definition")
+        val predicates = terms.flatMap { _ -> columns.map { "$it LIKE ?" } }
+        val args = terms.flatMap { term -> columns.map { "%$term%" } }.toMutableList()
+        args += "600"
         val out = mutableListOf<StrongsEntry>()
         db.rawQuery(
-            "SELECT * FROM strongs WHERE id LIKE ? OR lemma LIKE ? OR translit LIKE ? OR gloss LIKE ? OR definition LIKE ? ORDER BY id LIMIT ?",
-            arrayOf(q, q, q, q, q, limit.toString())
+            "SELECT * FROM strongs WHERE ${predicates.joinToString(" OR ")} LIMIT ?",
+            args.toTypedArray()
         ).use { c -> while (c.moveToNext()) out += strongsFromCursor(c) }
-        return out
+        return StrongsSearch.ranked(out, query, limit)
     }
 
     fun occurrences(strongsId: String, limit: Int = 500): List<Occurrence> {
