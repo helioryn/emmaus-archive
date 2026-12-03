@@ -119,4 +119,11 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(app.chapter, 3)
         XCTAssertEqual(app.selectedVerse, 16)
     }
+
+    func testReadingPositionRoundTrips() throws {
+        let app = try makeApp()
+        app.open(book: 43, chapter: 1)
+        app.noteTopVerse(12)
+        XCTAssertEqual(app.savedVerse(book: 43, chapter: 1), 12)
+    }
 }

@@ -112,7 +112,7 @@ object VerseCard {
 
         // Copyrighted online texts may not be republished as images: share text only.
         if (tr?.isOnline == true) {
-            shareText(context, reference, text, tr.short)
+            shareText(context, reference, text, tr.name)
             return
         }
         val spec = VerseCardSpec(
@@ -129,16 +129,16 @@ object VerseCard {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, "$reference (${tr?.short ?: data.translation})\n$text")
+            putExtra(Intent.EXTRA_TEXT, "$reference · ${tr?.name ?: data.translation}\n$text")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(intent, "Share verse"))
     }
 
-    private fun shareText(context: Context, reference: String, text: String, short: String) {
+    private fun shareText(context: Context, reference: String, text: String, translationName: String) {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "$reference ($short)\n$text")
+            putExtra(Intent.EXTRA_TEXT, "$reference · $translationName\n$text")
         }
         context.startActivity(Intent.createChooser(intent, "Share verse"))
     }

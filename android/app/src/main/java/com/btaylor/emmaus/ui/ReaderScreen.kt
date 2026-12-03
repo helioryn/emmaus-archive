@@ -127,7 +127,11 @@ fun ReaderScreen(vm: AppViewModel, listState: LazyListState) {
                             highlight = vm.highlight(verse.number),
                             speaking = vm.tts.currentVerse == verse.number,
                             onSelect = { vm.pickVerse(verse.number) },
-                            onWord = { run -> run.strongs.firstOrNull()?.let { vm.selectWord(verse.number, it) } },
+                            onWord = { run ->
+                                vm.selectedVerse = verse.number
+                                val id = run.strongs.firstOrNull()
+                                if (id == null) vm.lookupWord(run.text) else vm.selectWord(verse.number, id)
+                            },
                             parallel = vm.parallelVerses[verse.number]
                         )
                     }
@@ -394,7 +398,7 @@ private fun WordChip(vm: AppViewModel, run: WordRun, onSelect: () -> Unit, onWor
     Text(
         text = run.text,
         modifier = base.clickable {
-            if (run.strongs.isNotEmpty() && !run.verseNumber) onWord(run) else onSelect()
+            if (run.verseNumber) onSelect() else onWord(run)
         },
         style = TextStyle(
             color = color,

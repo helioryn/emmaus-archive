@@ -387,6 +387,22 @@ final class AppState: ObservableObject {
         user.setSetting("book", bookId)
     }
 
+    /// Where a chapter was left, so reopening lands there instead of at verse 1.
+    private var positionSavedAt = Date.distantPast
+
+    func savedVerse(book: Int, chapter: Int) -> Int? {
+        let value = user.string("pos.\(book).\(chapter)")
+        return value.isEmpty ? nil : Int(value)
+    }
+
+    func noteTopVerse(_ verse: Int) {
+        guard let data = chapterData, verse > 0 else { return }
+        let now = Date()
+        guard now.timeIntervalSince(positionSavedAt) > 1.5 else { return }
+        positionSavedAt = now
+        user.setSetting("pos.\(data.book).\(data.chapter)", verse)
+    }
+
     func open(book: Int, chapter: Int, verse: Int? = nil, push: Bool = true) {
         showBookOverview = false
         let newBook = max(1, min(66, book))
@@ -409,6 +425,7 @@ final class AppState: ObservableObject {
         }
         if let verse {
             selectedVerse = verse
+            user.setSetting("pos.\(newBook).\(newChapter)", verse)
             if !showInspector { showInspector = true }
         }
         if push { pushHistory(Location(book: newBook, chapter: newChapter, verse: verse)) }
@@ -485,6 +502,7 @@ final class AppState: ObservableObject {
     }
 
     func selectVerse(_ v: Int) {
+        clearWordLookup()
         selectedVerse = v
         savePosition()
     }
@@ -502,7 +520,31 @@ final class AppState: ObservableObject {
         savePosition()
     }
 
+    /// A word lookup for translations without Strong's tags: the word itself,
+    /// dictionary entries, and where else it occurs in this translation.
+    @Published var wordTextQuery: String?
+    @Published var wordTextHits: [SearchHit] = []
+    @Published var wordTextDictionary: [DictionaryEntry] = []
+
+    func lookupWord(_ raw: String) {
+        let cleaned = raw.trimmingCharacters(in: CharacterSet.punctuationCharacters.union(.whitespacesAndNewlines))
+        guard !cleaned.isEmpty else { return }
+        wordTextQuery = cleaned
+        selectedStrongs = nil
+        wordTextHits = bible.search(cleaned, translation: translationCode, limit: 40)
+        wordTextDictionary = bible.dictionarySearch(cleaned, limit: 6)
+        inspectorTab = .word
+        showInspector = true
+    }
+
+    func clearWordLookup() {
+        wordTextQuery = nil
+        wordTextHits = []
+        wordTextDictionary = []
+    }
+
     func lookupStrongs(_ id: String) {
+        clearWordLookup()
         selectedStrongs = id
         inspectorTab = .word
         showInspector = true
@@ -529,7 +571,7 @@ final class AppState: ObservableObject {
 
     func copyVerse() -> String {
         guard let v = selectedVerse, let text = selectedVerseText else { return "" }
-        return "\(chapterTitle):\(v) (\(activeTranslation.short))\n\(text)"
+        return "\(chapterTitle):\(v) · \(activeTranslation.name)\n\(text)"
     }
 
     // MARK: - Search
@@ -626,7 +668,8 @@ final class AppState: ObservableObject {
         let tr = activeTranslation
         guard let verse = selectedVerse else { return }
         let copied = copyVerseCardImage()
-        let text = "\(chapterTitle):\(verse) (\(tr.short))"
+        // The post carries the reference, the Bible used, and the verse itself.
+        let text = "\(chapterTitle):\(verse) · \(tr.name)\n\(selectedVerseText ?? "")"
         var components = URLComponents(string: "https://x.com/intent/post")
         components?.queryItems = [URLQueryItem(name: "text", value: text)]
         if let url = components?.url { NSWorkspace.shared.open(url) }

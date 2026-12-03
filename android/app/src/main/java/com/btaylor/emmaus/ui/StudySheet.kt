@@ -55,6 +55,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -316,6 +317,11 @@ private fun CommentaryBlock(vm: AppViewModel, entry: CommentaryEntry, ink: Color
 private fun WordTab(vm: AppViewModel) {
     val c = Emmaus.colors
     val entry = vm.selectedStrongs
+    if (entry == null) {
+        val query = vm.wordTextQuery
+        if (query != null) WordTextLookup(vm, query) else WordHint(vm)
+        return
+    }
     if (entry != null) {
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
             StrongsDetail(vm, entry) { b, ch, v ->
@@ -345,6 +351,113 @@ private fun WordTab(vm: AppViewModel) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Any word, tagged or not: dictionary entries and where else it occurs in the text. */
+@Composable
+private fun WordTextLookup(vm: AppViewModel, query: String) {
+    val c = Emmaus.colors
+    Column(
+        Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Text("Look up “$query”", color = c.ink, fontSize = 21.sp, fontFamily = ReadingFont, fontWeight = FontWeight.SemiBold)
+        Text(
+            "${vm.wordTextHits.size} verses in ${vm.activeTranslation.short}",
+            color = c.muted,
+            fontSize = 10.sp
+        )
+        val matching = vm.wordTextDictionary.filter { it.headword.contains(query, ignoreCase = true) }
+        val dictionary = if (matching.isEmpty()) vm.wordTextDictionary.take(2) else matching
+        if (dictionary.isNotEmpty()) {
+            SectionLabel("Dictionary")
+            dictionary.take(3).forEach { entry ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(c.surfaceAlt)
+                        .padding(10.dp)
+                ) {
+                    Text(entry.headword, color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(entry.body, color = c.muted, fontSize = 10.5.sp, maxLines = 3, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        }
+        if (vm.wordTextHits.isNotEmpty()) {
+            SectionLabel("Occurrences")
+            vm.wordTextHits.take(12).forEach { hit ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            vm.open(hit.book, hit.chapter, hit.verse)
+                            vm.sheetOpen = false
+                        }
+                        .padding(vertical = 5.dp)
+                ) {
+                    Text(
+                        "${vm.bible.book(hit.book)?.name ?: ""} ${hit.chapter}:${hit.verse}",
+                        color = c.accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        hit.snippet.replace("⟦", "").replace("⟧", ""),
+                        color = c.ink.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        maxLines = 2
+                    )
+                }
+            }
+        }
+        if (!vm.activeTranslation.hasStrongs) {
+            Text(
+                "This translation is not tagged with Strong's numbers. Open KJV to study the original words.",
+                color = c.muted,
+                fontSize = 9.5.sp
+            )
+            Text(
+                "Open KJV",
+                color = c.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { vm.changeTranslation("KJV") }
+                    .padding(vertical = 6.dp, horizontal = 4.dp)
+            )
+        }
+        Spacer(Modifier.height(30.dp))
+    }
+}
+
+@Composable
+private fun WordHint(vm: AppViewModel) {
+    val c = Emmaus.colors
+    Column(
+        Modifier.fillMaxHeight().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Tap a word", color = c.ink, fontSize = 20.sp, fontFamily = ReadingFont)
+        Text(
+            "Select any word in the text to look it up in the dictionary and see where else it occurs.",
+            color = c.muted,
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        if (!vm.activeTranslation.hasStrongs) {
+            Text(
+                "Strong's numbers are available in KJV.",
+                color = c.muted,
+                fontSize = 9.5.sp,
+                modifier = Modifier.padding(top = 10.dp)
+            )
         }
     }
 }

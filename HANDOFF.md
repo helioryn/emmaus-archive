@@ -3,7 +3,7 @@
 **Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
 **Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
-**Versions:** Android 1.6.6 (versionCode 20) · macOS 1.6.6 (build 17)
+**Versions:** Android 1.6.7 (versionCode 21) · macOS 1.6.7 (build 18)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -58,6 +58,12 @@ See `docs/PRODUCT_STRATEGY.md`.
     no longer lists X or other social services in its share sheet.
 21. 1.6.5: the strip is anchored to the selected verse, half outside its
     bottom-right corner, rather than pinned to the bottom of the pane.
+23. 1.6.7: sharing carries the verse, the Bible by name and the text (card, X
+    post and plain-text share). Tapping a word now works in untagged
+    translations: the Word tab shows dictionary matches and other occurrences,
+    instead of a blank panel. Reading position is remembered per chapter and
+    restored on reopen (both platforms), so 'continue reading' no longer starts
+    at verse 1.
 22. 1.6.6: BSB is the default translation for new installs (no Strong's, so the
     'tap a word' hint only appears when the translation has it). Both book
     sections start collapsed. The reading area gains its own book/chapter jump:

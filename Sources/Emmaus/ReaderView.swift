@@ -12,6 +12,15 @@ struct WordRun: Identifiable {
     var isVerseNumber = false
 }
 
+/// Reports each verse's distance from the top of the reading pane, so the top
+/// visible verse can be remembered between launches.
+struct TopVerseKey: PreferenceKey {
+    static var defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue(), uniquingKeysWith: { $1 })
+    }
+}
+
 struct ReaderView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var user: UserStore
@@ -171,7 +180,13 @@ struct ReaderView: View {
                                         app.selectVerse(verse.number)
                                         if let s = run.strongs.first {
                                             app.lookupStrongs(s)
+                                        } else {
+                                            app.lookupWord(run.text)
                                         }
+                                    },
+                                    onWordText: { word in
+                                        app.selectVerse(verse.number)
+                                        app.lookupWord(word)
                                     },
                                     onShare: {
                                         app.selectedVerse = verse.number
@@ -209,6 +224,15 @@ struct ReaderView: View {
                                         app.selectVerse(verse.number)
                                         app.inspectorTab = .compare
                                         app.showInspector = true
+                                    }
+                                )
+                                .id("verse-\(verse.number)")
+                                .background(
+                                    GeometryReader { geo in
+                                        Color.clear.preference(
+                                            key: TopVerseKey.self,
+                                            value: [verse.number: geo.frame(in: .named("reader")).minY]
+                                        )
                                     }
                                 )
                             }
@@ -255,11 +279,21 @@ struct ReaderView: View {
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity)
             }
-            .onChange(of: app.bookId) { _, _ in
-                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("top", anchor: .top) }
+            .coordinateSpace(name: "reader")
+            // Reopen where the chapter was left, not at verse 1.
+            .task(id: "\(app.bookId)-\(app.chapter)") {
+                try? await Task.sleep(nanoseconds: 80_000_000)
+                if let verse = app.savedVerse(book: app.bookId, chapter: app.chapter) {
+                    proxy.scrollTo("verse-\(verse)", anchor: .top)
+                } else {
+                    proxy.scrollTo("top", anchor: .top)
+                }
             }
-            .onChange(of: app.chapter) { _, _ in
-                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("top", anchor: .top) }
+            .onPreferenceChange(TopVerseKey.self) { positions in
+                let visible = positions.filter { $0.value <= 60 }
+                if let top = visible.max(by: { $0.value < $1.value })?.key {
+                    app.noteTopVerse(top)
+                }
             }
         }
     }
@@ -459,6 +493,7 @@ struct VerseBlock: View {
 
     let onSelect: () -> Void
     let onWord: (WordRun) -> Void
+    let onWordText: (String) -> Void
     let onShare: () -> Void
     let onBookmark: () -> Void
     let onNote: () -> Void
@@ -481,7 +516,7 @@ struct VerseBlock: View {
                     showStrongs: showStrongs,
                     showRedLetter: showRedLetter,
                     onTap: {
-                        if run.isVerseNumber || run.strongs.isEmpty { onSelect() }
+                        if run.isVerseNumber { onSelect() }
                         else { onWord(run) }
                     }
                 )

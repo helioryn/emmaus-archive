@@ -12,6 +12,7 @@ import com.btaylor.emmaus.data.ApiBible
 import com.btaylor.emmaus.data.ApiBibleException
 import com.btaylor.emmaus.data.ApiKeyStore
 import com.btaylor.emmaus.data.BibleDb
+import com.btaylor.emmaus.data.DictionaryEntry
 import com.btaylor.emmaus.data.Book
 import com.btaylor.emmaus.data.BookNote
 import com.btaylor.emmaus.data.ChapterData
@@ -528,11 +529,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         overviewOpen = false
     }
 
+    /** Reading position, so a chapter reopens where it was left. */
+    private var positionSavedAt = 0L
+
+    fun resumeIndex(): Int {
+        val data = chapterData ?: return 0
+        val verse = user.setting("pos.${data.book}.${data.chapter}").toIntOrNull() ?: return 0
+        val index = data.verses.indexOfFirst { it.number == verse }
+        return if (index >= 0) index + 1 else 0
+    }
+
+    /** Index 0 is the chapter heading, so verse rows start at 1. */
+    fun noteTopVerse(index: Int) {
+        val data = chapterData ?: return
+        if (index <= 0) return
+        val verse = data.verses.getOrNull(index - 1)?.number ?: return
+        val now = System.currentTimeMillis()
+        if (now - positionSavedAt < 1500) return
+        positionSavedAt = now
+        user.setSetting("pos.${data.book}.${data.chapter}", verse)
+    }
+
     fun open(book: Int, chapter: Int, verse: Int? = null) {
         overviewOpen = false
         bookId = book.coerceIn(1, 66)
         this.chapter = chapter.coerceAtLeast(1)
         selectedVerse = verse
+        if (verse != null) user.setSetting("pos.${book.coerceIn(1, 66)}.${chapter.coerceAtLeast(1)}", verse)
         sheetOpen = false
         screen = Screen.READ
         loadChapter(record = true)
@@ -672,7 +695,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selectedStrongs = null
     }
 
+    /** A word lookup for translations without Strong's tags. */
+    var wordTextQuery by mutableStateOf<String?>(null)
+        private set
+    var wordTextHits by mutableStateOf<List<SearchHit>>(emptyList())
+        private set
+    var wordTextDictionary by mutableStateOf<List<DictionaryEntry>>(emptyList())
+        private set
+
+    fun lookupWord(raw: String) {
+        val cleaned = raw.trim { !it.isLetterOrDigit() }
+        if (cleaned.isBlank()) return
+        wordTextQuery = cleaned
+        selectedStrongs = null
+        sheetTab = SheetTab.WORD
+        sheetOpen = true
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { bible.search(cleaned, translationCode, limit = 40) to bible.dictionarySearch(cleaned, limit = 6) }
+            }
+            result.getOrNull()?.let { (hits, dictionary) ->
+                wordTextHits = hits
+                wordTextDictionary = dictionary
+            }
+        }
+    }
+
+    fun clearWordLookup() {
+        wordTextQuery = null
+        wordTextHits = emptyList()
+        wordTextDictionary = emptyList()
+    }
+
     fun selectVerse(verse: Int) {
+        clearWordLookup()
         selectedVerse = verse
         selectedStrongs = null
         loadStudy(verse)
@@ -681,6 +737,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectWord(verse: Int, strongsId: String) {
+        clearWordLookup()
         selectedVerse = verse
         selectedStrongs = bible.strongs(strongsId)
         loadStudy(verse)

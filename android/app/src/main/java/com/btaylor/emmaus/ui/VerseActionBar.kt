@@ -99,7 +99,8 @@ fun VerseActionBar(vm: AppViewModel) {
             ActionIcon(Icons.Outlined.Share, "Share verse", c.accent) { VerseCard.share(context, vm, verse) }
             ActionIcon(Icons.Outlined.ContentCopy, "Copy verse", c.accent) {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(ClipData.newPlainText(reference, "$reference\n$text"))
+                val body = "$reference · ${vm.activeTranslation.name}\n$text"
+                clipboard?.setPrimaryClip(ClipData.newPlainText(reference, body))
                 vm.toast = "Verse copied"
             }
         }

@@ -294,7 +294,9 @@ struct StudyPanel: View {
     private var wordTab: some View {
         let t = app.theme
         return VStack(alignment: .leading, spacing: 14) {
-            if let id = app.selectedStrongs, let entry = app.bible.strongs(id: id) {
+            if let query = app.wordTextQuery {
+                textLookup(query, t)
+            } else if let id = app.selectedStrongs, let entry = app.bible.strongs(id: id) {
                 wordEntry(entry)
                 if !verseWords.isEmpty {
                     VStack(alignment: .leading, spacing: 7) {
@@ -358,6 +360,70 @@ struct StudyPanel: View {
                 }
                 .padding(11)
                 .background(RoundedRectangle(cornerRadius: 10).fill(t.card))
+            }
+        }
+    }
+
+    /// Works for every translation, tagged or not: the word, its dictionary
+    /// entries, and where else it appears in the text being read.
+    private func textLookup(_ query: String, _ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Look up “\(query)”")
+                .font(Typography.reading(size: 21, serif: true, weight: .semibold))
+                .foregroundColor(t.ink)
+            Text("\(app.wordTextHits.count) verse\(app.wordTextHits.count == 1 ? "" : "s") in \(app.activeTranslation.short)")
+                .font(.system(size: 10))
+                .foregroundColor(t.secondary)
+
+            let matching = app.wordTextDictionary.filter { $0.headword.localizedCaseInsensitiveContains(query) }
+            let dictionary = matching.isEmpty ? Array(app.wordTextDictionary.prefix(2)) : matching
+            if !dictionary.isEmpty {
+                SectionLabel(text: "Dictionary", theme: t)
+                ForEach(dictionary.prefix(3)) { entry in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(entry.headword)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(t.ink)
+                        Text(entry.body)
+                            .font(.system(size: 10.5))
+                            .foregroundColor(t.secondary)
+                            .lineLimit(3)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(t.card))
+                }
+            }
+
+            if !app.wordTextHits.isEmpty {
+                SectionLabel(text: "Occurrences", theme: t)
+                ForEach(app.wordTextHits.prefix(12)) { hit in
+                    Button {
+                        app.open(book: hit.book, chapter: hit.chapter, verse: hit.verse)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ReferenceParser.label(book: hit.book, chapter: hit.chapter, verse: hit.verse))
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(t.accent)
+                            Text(hit.snippet.replacingOccurrences(of: "⟦", with: "").replacingOccurrences(of: "⟧", with: ""))
+                                .font(.system(size: 10.5))
+                                .foregroundColor(t.ink.opacity(0.85))
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 3)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if !app.activeTranslation.hasStrongs {
+                Text("This translation is not tagged with Strong's numbers. Open KJV to study the original words.")
+                    .font(.system(size: 9.5))
+                    .foregroundColor(t.secondary)
+                Button("Open KJV") { app.changeTranslation("KJV") }
+                    .buttonStyle(SoftButtonStyle(theme: t))
             }
         }
     }

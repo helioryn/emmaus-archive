@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.btaylor.emmaus.AppViewModel
 import com.btaylor.emmaus.Screen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun EmmausApp(vm: AppViewModel) {
@@ -67,8 +69,14 @@ fun EmmausApp(vm: AppViewModel) {
         val paneOpen = wide && vm.screen == Screen.READ && !vm.overviewOpen &&
             vm.sheetOpen && vm.selectedVerse != null
 
-        LaunchedEffect(vm.bookId, vm.chapter) {
-            if (vm.chapterData != null) listState.scrollToItem(0)
+        // Restore the reading position once the chapter is in memory, then keep it.
+        LaunchedEffect(vm.chapterData) {
+            if (vm.chapterData != null) listState.scrollToItem(vm.resumeIndex())
+        }
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.firstVisibleItemIndex }
+                .distinctUntilChanged()
+                .collect { vm.noteTopVerse(it) }
         }
 
         BackHandler(enabled = vm.settingsOpen) { vm.settingsOpen = false }
