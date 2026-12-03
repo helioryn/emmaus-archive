@@ -281,7 +281,7 @@ struct ReaderView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Button {
-                    app.openBookOverview(book: app.bookId)
+                    app.showReferenceJump = true
                 } label: {
                     HStack(spacing: 8) {
                         Text(book?.name ?? "")
@@ -293,7 +293,7 @@ struct ReaderView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .help("Browse chapters in \(book?.name ?? "this book")")
+                .help("Go to another book or chapter")
                 Text("\(app.chapter)")
                     .font(Typography.reading(size: 44, serif: true, weight: .light))
                     .foregroundColor(t.accent.opacity(0.85))

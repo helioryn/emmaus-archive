@@ -82,7 +82,7 @@ final class AppState: ObservableObject {
 
     @Published var section: AppSection = .read
     @Published var showBookOverview = false
-    @Published var translationCode: String = "KJV"
+    @Published var translationCode: String = "BSB"
     @Published var bookId: Int = 43
     @Published var chapter: Int = 1
     @Published var chapterData: ChapterData?
@@ -97,6 +97,7 @@ final class AppState: ObservableObject {
     @Published var themeName: AppTheme = .parchment
     @Published var fontSize: Double = 19
     @Published var showOnboarding = false
+    @Published var showReferenceJump = false
     @Published var lineSpacing: Double = 8
     @Published var serif: Bool = true
     @Published var showStrongs: Bool = true
@@ -111,7 +112,7 @@ final class AppState: ObservableObject {
     @Published var historyIndex: Int = 0
 
     @Published var searchQuery: String = ""
-    @Published var searchTranslation: String = "KJV"
+    @Published var searchTranslation: String = "BSB"
     /// Second translation shown beside the first. Empty means off.
     @Published private(set) var parallelCode: String = ""
     /// Verse number -> text of `parallelCode` for the chapter on screen.
@@ -237,11 +238,11 @@ final class AppState: ObservableObject {
         showRedLetter = user.bool("redLetter", true)
         showVerseNumbers = user.bool("verseNumbers", true)
         showInspector = user.bool("showInspector", true)
-        translationCode = user.string("translation", "KJV")
+        translationCode = user.string("translation", "BSB")
         bookId = user.int("book", 43)
         chapter = user.int("chapter", 1)
         selectedVerse = user.int("selectedVerse", 0) > 0 ? user.int("selectedVerse", 0) : nil
-        searchTranslation = user.string("searchTranslation", "KJV")
+        searchTranslation = user.string("searchTranslation", "BSB")
         parallelCode = user.string("parallel", "")
     }
 

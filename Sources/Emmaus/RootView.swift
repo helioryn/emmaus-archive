@@ -5,7 +5,7 @@ struct SidebarView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var user: UserStore
 
-    @State private var showOT = true
+    @State private var showOT = false
     @State private var showNT = false
 
     var body: some View {
@@ -289,6 +289,11 @@ struct RootView: View {
                 .environmentObject(app)
                 .environmentObject(user)
         }
+        .sheet(isPresented: $app.showReferenceJump) {
+            ReferenceJumpView()
+                .environmentObject(app)
+                .environmentObject(user)
+        }
         .sheet(isPresented: Binding(
             get: { app.cardPreview != nil },
             set: { if !$0 { app.cardPreview = nil } }
@@ -365,6 +370,7 @@ enum SnapshotHook {
         if env["SELAH_SNAPSHOT_COMMAND"] == "1" { app.showCommandPalette = true }
         if env["SELAH_SNAPSHOT_ONBOARDING"] == "1" { app.showOnboarding = true }
         if let code = env["SELAH_SNAPSHOT_PARALLEL"], !code.isEmpty { app.previewParallel(code) }
+        if env["SELAH_SNAPSHOT_JUMP"] == "1" { app.showReferenceJump = true }
         if env["SELAH_SNAPSHOT_CARD"] == "1" {
             let tr = app.activeTranslation
             app.cardPreview = VerseCardSpec(

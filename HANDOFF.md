@@ -3,7 +3,7 @@
 **Date:** 2 December 2026
 **Repository:** https://github.com/helioryn/emmaus
 **Main:** the 1.6.0 merge commit at the top of `main` · **CI:** runs on the 1.6.0 push
-**Versions:** Android 1.6.5 (versionCode 19) · macOS 1.6.5 (build 16)
+**Versions:** Android 1.6.6 (versionCode 20) · macOS 1.6.6 (build 17)
 
 This is the state to read before changing anything. It replaces guessing from the
 README.
@@ -58,6 +58,12 @@ See `docs/PRODUCT_STRATEGY.md`.
     no longer lists X or other social services in its share sheet.
 21. 1.6.5: the strip is anchored to the selected verse, half outside its
     bottom-right corner, rather than pinned to the bottom of the pane.
+22. 1.6.6: BSB is the default translation for new installs (no Strong's, so the
+    'tap a word' hint only appears when the translation has it). Both book
+    sections start collapsed. The reading area gains its own book/chapter jump:
+    the macOS heading opens a book list with a chapter grid, and the Android
+    book name or 'Chapter N' line opens a Go to sheet. The test that hardcoded
+    KJV now asserts against the active translation.
 19. 1.6.3: share a verse as an image from the Android action bar and the macOS
     Reading menu or verse context menu. One 1200×1500 portrait card with four
     built-in backgrounds, verse, reference, translation, credit line and a small

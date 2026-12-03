@@ -148,7 +148,7 @@ private fun ReaderTopBar(vm: AppViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                Modifier.weight(1f).clickable { vm.showBookOverview(vm.bookId) }
+                Modifier.weight(1f).clickable { vm.bookPickerOpen = true }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -160,12 +160,17 @@ private fun ReaderTopBar(vm: AppViewModel) {
                     )
                     Icon(
                         Icons.Filled.KeyboardArrowDown,
-                        contentDescription = "Book overview",
+                        contentDescription = "Go to book or chapter",
                         tint = c.muted,
                         modifier = Modifier.width(18.dp)
                     )
                 }
-                Text("Chapter ${vm.chapter} · ${vm.activeTranslation.short}", color = c.muted, fontSize = 10.sp)
+                Text(
+                    "Chapter ${vm.chapter} · ${vm.activeTranslation.short}  ›",
+                    color = c.muted,
+                    fontSize = 10.sp,
+                    modifier = Modifier.clickable { vm.bookPickerOpen = true }
+                )
             }
             Box {
                 Text(
@@ -220,7 +225,11 @@ private fun ReaderTopBar(vm: AppViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Tap a word for Strong's  ·  tap a verse for actions",
+                if (vm.activeTranslation.hasStrongs) {
+                    "Tap a word for Strong's  ·  tap a verse for actions"
+                } else {
+                    "Tap a verse for actions"
+                },
                 color = c.muted.copy(alpha = 0.85f),
                 fontSize = 9.5.sp
             )

@@ -106,7 +106,7 @@ final class NavigationTests: XCTestCase {
     func testLoadedChapterFollowsTheTranslation() throws {
         let app = try makeApp()
         app.open(book: 43, chapter: 1)
-        XCTAssertEqual(app.chapterData?.translation, "KJV")
+        XCTAssertEqual(app.chapterData?.translation, app.translationCode)
         app.translationCode = "LUT"
         app.open(book: 43, chapter: 1)
         XCTAssertEqual(app.chapterData?.translation, "LUT")

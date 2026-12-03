@@ -74,7 +74,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var apiCopyright by mutableStateOf<String?>(null)
 
     var screen by mutableStateOf(Screen.HOME)
-    var translationCode by mutableStateOf(user.setting("translation", "KJV"))
+    var translationCode by mutableStateOf(user.setting("translation", "BSB"))
     var bookId by mutableStateOf(user.intSetting("book", 43))
     var chapter by mutableStateOf(user.intSetting("chapter", 1))
 

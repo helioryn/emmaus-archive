@@ -39,7 +39,7 @@ class UserStore(private val file: File) {
     }
 
     private fun defaults() {
-        putDefault("translation", "KJV")
+        putDefault("translation", "BSB")
         putDefault("fontSize", "19")
         putDefault("theme", "parchment")
         putDefault("book", "43")
