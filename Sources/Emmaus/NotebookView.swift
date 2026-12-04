@@ -12,11 +12,43 @@ struct NotebookView: View {
     @State private var selectedNote: Note?
     @State private var editorText = ""
     @State private var loadingNote = false
+    @State private var query = ""
+
+    private var needle: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private func referenceLabel(book: Int, chapter: Int, verse: Int) -> String {
+        "\(app.bible.book(book)?.name ?? "") \(chapter):\(verse)"
+    }
+
+    private func matches(text: String, book: Int, chapter: Int, verse: Int) -> Bool {
+        guard !needle.isEmpty else { return true }
+        return text.lowercased().contains(needle)
+            || referenceLabel(book: book, chapter: chapter, verse: verse).lowercased().contains(needle)
+    }
+
+    private var filteredNotes: [Note] {
+        user.allNotes.filter { matches(text: $0.body, book: $0.book, chapter: $0.chapter, verse: $0.verse) }
+    }
+
+    private var filteredHighlights: [VerseKey] {
+        user.highlights.keys
+            .filter { matches(text: "", book: $0.book, chapter: $0.chapter, verse: $0.verse) }
+            .sorted(by: { ($0.book, $0.chapter, $0.verse) < ($1.book, $1.chapter, $1.verse) })
+    }
+
+    private var filteredBookmarks: [VerseKey] {
+        user.allBookmarks
+            .filter { matches(text: "", book: $0.book, chapter: $0.chapter, verse: $0.verse) }
+            .sorted(by: { ($0.book, $0.chapter, $0.verse) < ($1.book, $1.chapter, $1.verse) })
+    }
 
     var body: some View {
         let t = app.theme
         VStack(spacing: 0) {
             header
+            searchRow
             switch tab {
             case .notes: notesView
             case .highlights: highlightsView
@@ -83,17 +115,48 @@ struct NotebookView: View {
     // MARK: notes
 
     @ViewBuilder
+    private var searchRow: some View {
+        let t = app.theme
+        return HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 10))
+                .foregroundColor(t.secondary)
+            TextField("Search notes, highlights and bookmarks", text: $query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 11.5))
+                .foregroundColor(t.ink)
+            if !needle.isEmpty {
+                Text("\(filteredNotes.count + filteredHighlights.count + filteredBookmarks.count)")
+                    .font(.system(size: 9.5))
+                    .foregroundColor(t.secondary)
+                Button("Clear") { query = "" }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 9.5))
+                    .foregroundColor(t.accent)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 8).fill(t.card))
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
     private var notesView: some View {
         let t = app.theme
         if user.notes.isEmpty {
             EmptyState(icon: "note.text", title: "No notes yet",
                        message: "Select a verse, open the Study panel, and write what you see. Your notes stay on this Mac.",
                        theme: t)
+        } else if filteredNotes.isEmpty {
+            EmptyState(icon: "magnifyingglass", title: "No matching notes",
+                       message: "No note contains “\(query)”.", theme: t)
         } else {
             HStack(spacing: 0) {
                 ScrollView {
                     LazyVStack(spacing: 2) {
-                        ForEach(user.allNotes) { note in
+                        ForEach(filteredNotes) { note in
                             let active = selectedNote?.id == note.id
                             Button {
                                 selectedNote = note
@@ -191,7 +254,7 @@ struct NotebookView: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    ForEach(user.highlights.keys.sorted(by: { ($0.book, $0.chapter, $0.verse) < ($1.book, $1.chapter, $1.verse) }), id: \.self) { key in
+                    ForEach(filteredHighlights, id: \.self) { key in
                         let color = user.highlights[key] ?? 0
                         Button {
                             app.open(book: key.book, chapter: key.chapter, verse: key.verse)
@@ -233,7 +296,7 @@ struct NotebookView: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    ForEach(user.allBookmarks, id: \.self) { key in
+                    ForEach(filteredBookmarks, id: \.self) { key in
                         Button {
                             app.open(book: key.book, chapter: key.chapter, verse: key.verse)
                         } label: {

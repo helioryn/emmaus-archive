@@ -250,6 +250,48 @@ final class BibleStore {
         }
     }
 
+    /// The root entry and the words built from it.
+    func wordFamily(of entry: StrongsEntry) -> (parent: StrongsEntry?, children: [StrongsEntry]) {
+        let parent = entry.parent.isEmpty ? nil : strongs(id: entry.parent)
+        let children = db.rows("SELECT * FROM strongs WHERE parent=? ORDER BY id LIMIT 24", [entry.id])
+            .map(strongsFromRow)
+        return (parent, children)
+    }
+
+    /// Greek occurrences matching a morphology code pattern, e.g. V-AAI%.
+    func morphologicalOccurrences(pattern: String, book: Int?, limit: Int = 200) -> [Occurrence] {
+        let rows: [[String: Any]]
+        if let book {
+            rows = db.rows("""
+                SELECT strongs,book,chapter,verse,form,morph FROM occurrences
+                WHERE morph LIKE ? AND book=? ORDER BY book,chapter,verse LIMIT ?
+                """, [pattern, book, limit * 3])
+        } else {
+            rows = db.rows("""
+                SELECT strongs,book,chapter,verse,form,morph FROM occurrences
+                WHERE morph LIKE ? ORDER BY book,chapter,verse LIMIT ?
+                """, [pattern, limit * 3])
+        }
+        var seen = Set<String>()
+        var out: [Occurrence] = []
+        for row in rows {
+            let occurrence = Occurrence(
+                strongs: row["strongs"] as? String ?? "",
+                book: row["book"] as? Int ?? 0,
+                chapter: row["chapter"] as? Int ?? 0,
+                verse: row["verse"] as? Int ?? 0,
+                form: row["form"] as? String ?? "",
+                morph: row["morph"] as? String ?? ""
+            )
+            let key = "\(occurrence.book)-\(occurrence.chapter)-\(occurrence.verse)-\(occurrence.morph)"
+            if seen.insert(key).inserted {
+                out.append(occurrence)
+                if out.count >= limit { break }
+            }
+        }
+        return out
+    }
+
     func occurrenceCount(strongs: String) -> Int {
         db.scalarInt("SELECT COUNT(*) FROM occurrences WHERE strongs=?", [strongs])
     }

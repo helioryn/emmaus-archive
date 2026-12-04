@@ -541,6 +541,51 @@ final class AppState: ObservableObject {
     @Published var wordTextHits: [SearchHit] = []
     @Published var wordTextDictionary: [DictionaryEntry] = []
 
+    /// The chain of passages the reader has followed, newest last.
+    @Published var trail: [Location] = []
+
+    func addCurrentToTrail() {
+        guard let verse = selectedVerse else { return }
+        follow(book: bookId, chapter: chapter, verse: verse)
+    }
+
+    func follow(book: Int, chapter: Int, verse: Int?) {
+        let location = Location(book: book, chapter: chapter, verse: verse)
+        if trail.last != location { trail.append(location) }
+    }
+
+    func clearTrail() {
+        trail.removeAll()
+    }
+
+    var trailMarkdown: String {
+        trail.map { location in
+            "• " + ReferenceParser.label(book: location.book, chapter: location.chapter,
+                                         verse: location.verse ?? 1)
+        }.joined(separator: "\n")
+    }
+
+    func saveTrailToNotes() {
+        guard !trail.isEmpty, let data = chapterData else { return }
+        let verse = selectedVerse ?? 1
+        let existing = user.note(book: data.book, chapter: data.chapter, verse: verse)?.body ?? ""
+        let addition = "\n\nTrail\n" + trailMarkdown
+        user.saveNote(book: data.book, chapter: data.chapter, verse: verse,
+                      body: existing + addition)
+        toastMessage("Trail saved to this verse's note")
+    }
+
+    /// The morphology code of the selected word in this verse, if the translation has it.
+    func selectedMorph() -> String? {
+        guard let verse = selectedVerse, let id = selectedStrongs, let data = chapterData else { return nil }
+        for chapterVerse in data.verses where chapterVerse.number == verse {
+            for token in chapterVerse.tokens ?? [] where token.strongs.contains(id) {
+                if let code = token.morph.first, !code.isEmpty { return code }
+            }
+        }
+        return nil
+    }
+
     func lookupWord(_ raw: String) {
         let cleaned = raw.trimmingCharacters(in: CharacterSet.punctuationCharacters.union(.whitespacesAndNewlines))
         guard !cleaned.isEmpty else { return }

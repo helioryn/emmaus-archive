@@ -263,6 +263,12 @@ final class UserStore: ObservableObject {
         return ok
     }
 
+    /// Clears a plan's progress when the reader changes its shape.
+    func clearPlanProgress(_ plan: String) {
+        _ = persist("DELETE FROM plan_progress WHERE plan=?", [plan])
+        completedDays = completedDays.filter { !$0.hasPrefix("\(plan)#") }
+    }
+
     func deleteSermon(_ id: String) {
         if persist("DELETE FROM sermons WHERE id=?", [id]) { reloadSermons() }
     }

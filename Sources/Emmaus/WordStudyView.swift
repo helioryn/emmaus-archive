@@ -199,6 +199,7 @@ struct WordStudyView: View {
     @EnvironmentObject var app: AppState
     @FocusState private var focused: Bool
     @State private var selected: StrongsEntry?
+    @State private var showParsing = false
 
     var body: some View {
         let t = app.theme
@@ -222,6 +223,10 @@ struct WordStudyView: View {
             syncSelection()
         }
         .onChange(of: app.wordStudyResults) { _, _ in syncSelection() }
+        .sheet(isPresented: $showParsing) {
+            MorphSearchView()
+                .environmentObject(app)
+        }
     }
 
     private var searchBar: some View {
@@ -236,6 +241,9 @@ struct WordStudyView: View {
                 .foregroundColor(t.ink)
                 .focused($focused)
                 .onSubmit { app.runWordStudy() }
+            Button("Parsing…") { showParsing = true }
+                .buttonStyle(SoftButtonStyle(theme: t))
+                .help("Find words by tense, voice or mood")
             Button("Study") { app.runWordStudy() }
                 .buttonStyle(PrimaryButtonStyle(theme: t))
                 .disabled(app.wordStudyQuery.trimmingCharacters(in: .whitespaces).isEmpty)

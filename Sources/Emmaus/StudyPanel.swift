@@ -160,6 +160,7 @@ struct StudyPanel: View {
     private var studyTab: some View {
         let t = app.theme
         return VStack(alignment: .leading, spacing: 16) {
+            trailSection(t)
             if !crossRefs.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -172,6 +173,7 @@ struct StudyPanel: View {
                     VStack(spacing: 0) {
                         ForEach(Array(crossRefs.prefix(18))) { ref in
                             CrossRefRow(ref: ref, theme: t) {
+                                app.follow(book: ref.toBook, chapter: ref.toChapter, verse: ref.toVerseStart)
                                 app.open(book: ref.toBook, chapter: ref.toChapter, verse: ref.toVerseStart)
                             }
                         }
@@ -444,6 +446,49 @@ struct StudyPanel: View {
         }
     }
 
+    /// The path of passages followed from this one, kept for the session.
+    @ViewBuilder
+    private func trailSection(_ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                SectionLabel(text: "Trail", theme: t)
+                Spacer()
+                if !app.trail.isEmpty {
+                    Button("Save to note") { app.saveTrailToNotes() }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 10))
+                        .foregroundColor(t.accent)
+                    Button("Clear") { app.clearTrail() }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 10))
+                        .foregroundColor(t.secondary)
+                }
+            }
+            if app.trail.isEmpty {
+                Button {
+                    app.addCurrentToTrail()
+                } label: {
+                    Text("Start a trail from this verse")
+                        .font(.system(size: 10.5))
+                        .foregroundColor(t.accent)
+                }
+                .buttonStyle(.plain)
+            } else {
+                FlowLayout(spacing: 5, lineSpacing: 5) {
+                    ForEach(Array(app.trail.enumerated()), id: \.offset) { index, location in
+                        YourTrailChip(index: index + 1, location: location, theme: t) {
+                            app.open(book: location.book, chapter: location.chapter,
+                                     verse: location.verse)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(t.card))
+    }
+
     private func wordEntry(_ e: StrongsEntry) -> some View {
         let t = app.theme
         return VStack(alignment: .leading, spacing: 12) {
@@ -493,6 +538,22 @@ struct StudyPanel: View {
                     .buttonStyle(.plain)
                     .help("Slow playback")
                 }
+            }
+
+            if let code = app.selectedMorph(),
+               let plain = Morphology.plainEnglish(code, bible: app.bible) {
+                VStack(alignment: .leading, spacing: 3) {
+                    SectionLabel(text: "Here in this verse", theme: t)
+                    Text(plain)
+                        .font(Typography.reading(size: 12.5, serif: true))
+                        .foregroundColor(t.ink.opacity(0.9))
+                    Text(code)
+                        .font(.system(size: 9))
+                        .foregroundColor(t.secondary.opacity(0.7))
+                }
+                .padding(9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(t.bg2.opacity(0.5)))
             }
 
             if !e.gloss.isEmpty {
@@ -1014,5 +1075,30 @@ struct CrossRefRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+}
+
+private struct YourTrailChip: View {
+    let index: Int
+    let location: Location
+    let theme: Theme
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text("\(index)")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundColor(theme.accent)
+                Text(ReferenceParser.label(book: location.book, chapter: location.chapter,
+                                            verse: location.verse ?? 1))
+                    .font(.system(size: 10))
+                    .foregroundColor(theme.ink.opacity(0.9))
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(theme.bg2))
+        }
+        .buttonStyle(.plain)
     }
 }

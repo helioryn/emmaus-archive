@@ -8,6 +8,7 @@ struct PlansView: View {
     @State private var plans: [ReadingPlan] = []
     @State private var selectedID = "bible-year"
     @State private var selectedDay = 1
+    @State private var showBuilder = false
 
     private var selectedPlan: ReadingPlan? { plans.first { $0.id == selectedID } }
 
@@ -24,20 +25,69 @@ struct PlansView: View {
             }
         }
         .background(t.bg)
-        .onAppear {
-            if plans.isEmpty {
-                plans = PlanLibrary.definitions.map { PlanLibrary.plan(for: $0, books: app.bible.books) }
+        .sheet(isPresented: $showBuilder) {
+            PlanBuilderView { scope, days in
+                user.setSetting("customPlan.scope", scope)
+                user.setSetting("customPlan.days", days)
+                user.clearPlanProgress("custom")
+                plans = allPlans()
+                selectedID = "custom"
+                selectedDay = 1
             }
+            .environmentObject(app)
+        }
+        .onAppear {
+            plans = allPlans()
             if let p = selectedPlan {
                 selectedDay = nextDay(in: p)
             }
         }
     }
 
+    /// The six fixed plans, plus one the reader shaped themselves.
+    private func allPlans() -> [ReadingPlan] {
+        var list = PlanLibrary.definitions.map { PlanLibrary.plan(for: $0, books: app.bible.books) }
+        if let custom = customDefinition() {
+            list.insert(PlanLibrary.plan(for: custom, books: app.bible.books), at: 0)
+        }
+        return list
+    }
+
+    private func customDefinition() -> PlanLibrary.Definition? {
+        let scope = user.string("customPlan.scope")
+        let days = user.int("customPlan.days")
+        guard !scope.isEmpty, days > 0,
+              let range = PlanBuilderView.scopes.first(where: { $0.id == scope })?.range else { return nil }
+        return PlanLibrary.Definition(id: "custom", name: "Your plan",
+                                      subtitle: "\(rangeName(scope)) in \(days) days",
+                                      days: days, bookRange: range)
+    }
+
+    private func rangeName(_ scope: String) -> String {
+        PlanBuilderView.scopes.first { $0.id == scope }?.name ?? "Scripture"
+    }
+
     private var planList: some View {
         let t = app.theme
         return ScrollView {
             VStack(spacing: 10) {
+                Button {
+                    showBuilder = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 10))
+                        Text("Build a plan")
+                            .font(.system(size: 11, weight: .medium))
+                        Spacer()
+                    }
+                    .foregroundColor(t.accent)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(t.accent.opacity(0.07)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(t.accent.opacity(0.25), lineWidth: 0.7))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 ForEach(plans) { plan in
                     let active = plan.id == selectedID
                     let progress = progress(plan)
@@ -231,5 +281,80 @@ struct ProgressRing: View {
                 .foregroundColor(theme.secondary)
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// Scope and pace for a plan the reader shapes themselves.
+struct PlanBuilderView: View {
+    @EnvironmentObject var app: AppState
+    @Environment(\.dismiss) private var dismiss
+
+    static let scopes: [(id: String, name: String, range: ClosedRange<Int>)] = [
+        ("bible", "The whole Bible", 1...66),
+        ("nt", "The New Testament", 40...66),
+        ("ot", "The Old Testament", 1...39),
+        ("gospels", "The four Gospels", 40...43),
+        ("psalms", "Psalms & Proverbs", 19...20),
+        ("paul", "Paul's letters", 45...57),
+        ("wisdom", "Wisdom literature", 18...22),
+    ]
+
+    @State private var scope = "bible"
+    @State private var days = 90
+    let onCreate: (String, Int) -> Void
+
+    private var chapterCount: Int {
+        guard let range = Self.scopes.first(where: { $0.id == scope })?.range else { return 0 }
+        return app.bible.books.filter { range.contains($0.id) }
+            .reduce(0) { $0 + max(1, $1.chapters) }
+    }
+
+    var body: some View {
+        let t = app.theme
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Build a plan")
+                .font(Typography.reading(size: 24, serif: true, weight: .semibold))
+                .foregroundColor(t.ink)
+            Text("Choose what to read and how many days to take. Progress is kept on this Mac.")
+                .font(.system(size: 11.5))
+                .foregroundColor(t.secondary)
+
+            Picker("Scope", selection: $scope) {
+                ForEach(Self.scopes, id: \.id) { item in
+                    Text(item.name).tag(item.id)
+                }
+            }
+            .pickerStyle(.menu)
+
+            HStack {
+                Text("Days")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(t.secondary)
+                Stepper(value: $days, in: 7...730, step: 1) {
+                    Text("\(days)")
+                        .font(Typography.reading(size: 15, serif: true, weight: .medium))
+                        .foregroundColor(t.ink)
+                }
+            }
+
+            Text("\(chapterCount) chapters · about \(max(1, chapterCount / max(1, days))) per day")
+                .font(.system(size: 10.5))
+                .foregroundColor(t.secondary)
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .buttonStyle(.plain)
+                    .foregroundColor(t.secondary)
+                Button("Create plan") {
+                    onCreate(scope, days)
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle(theme: t))
+            }
+        }
+        .padding(24)
+        .frame(width: 420)
+        .background(t.bg)
     }
 }
