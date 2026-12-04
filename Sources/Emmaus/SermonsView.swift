@@ -213,7 +213,8 @@ struct SermonsView: View {
                 Text("Saved automatically on this Mac.")
                     .font(.system(size: 9.5))
                     .foregroundColor(t.secondary)
-                    .padding(.bottom, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 64)
             }
             .padding(.horizontal, 26)
             .padding(.top, 18)
@@ -301,22 +302,14 @@ struct SermonsView: View {
                         .buttonStyle(.plain)
                         .help("Remove point")
                     }
-                    TextEditor(text: sermon.points[index].notes)
-                        .font(.system(size: 12))
-                        .scrollContentBackground(.hidden)
-                        .frame(height: 56)
-                        .padding(6)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(t.card))
-                        .overlay(alignment: .topLeading) {
-                            if sermon.points[index].wrappedValue.notes.isEmpty {
-                                Text(prompts.indices.contains(index) ? prompts[index].prompt : "")
-                                    .font(.system(size: 10.5))
-                                    .foregroundColor(t.secondary.opacity(0.8))
-                                    .padding(.horizontal, 11)
-                                    .padding(.vertical, 12)
-                                    .allowsHitTesting(false)
-                            }
-                        }
+                    GrowingTextEditor(
+                        text: sermon.points[index].notes,
+                        fontSize: 12,
+                        serif: false,
+                        minHeight: 56,
+                        prompt: prompts.indices.contains(index) ? prompts[index].prompt : "",
+                        theme: t
+                    )
                     TextField("Transition to the next point", text: sermon.points[index].transition)
                         .textFieldStyle(.plain)
                         .font(Typography.reading(size: 10.5, serif: true, italic: true))
@@ -332,22 +325,7 @@ struct SermonsView: View {
     private func multiline(_ label: String, _ text: Binding<String>, prompt: String, theme t: Theme, height: CGFloat = 90) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: label, theme: t)
-            TextEditor(text: text)
-                .font(Typography.reading(size: 13, serif: true))
-                .scrollContentBackground(.hidden)
-                .frame(height: height)
-                .padding(6)
-                .background(RoundedRectangle(cornerRadius: 9).fill(t.card))
-                .overlay(alignment: .topLeading) {
-                    if text.wrappedValue.isEmpty {
-                        Text(prompt)
-                            .font(.system(size: 11))
-                            .foregroundColor(t.secondary.opacity(0.75))
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 12)
-                            .allowsHitTesting(false)
-                    }
-                }
+            GrowingTextEditor(text: text, minHeight: height, prompt: prompt, theme: t)
         }
     }
 

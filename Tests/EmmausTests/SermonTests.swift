@@ -165,4 +165,17 @@ final class SermonTests: XCTestCase {
         let reopened = UserStore(path: path)
         XCTAssertEqual(reopened.sermons.first?.fallenCondition, "We fear the storm.")
     }
+
+    // MARK: Editor sizing
+
+    func testEditorHeightGrowsWithText() {
+        let oneLine = GrowingTextEditor.measuredHeight(
+            text: "The vine", width: 400, fontSize: 13, serif: true
+        )
+        let paragraph = GrowingTextEditor.measuredHeight(
+            text: String(repeating: "word ", count: 120), width: 400, fontSize: 13, serif: true
+        )
+        XCTAssertGreaterThan(paragraph, oneLine)
+        XCTAssertGreaterThan(oneLine, 0)
+    }
 }
