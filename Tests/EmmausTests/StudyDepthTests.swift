@@ -93,4 +93,51 @@ final class StudyDepthTests: XCTestCase {
         let store = BibleStore(db: try openLibraryDatabase())
         XCTAssertTrue(store.searchCommentary("   ").isEmpty)
     }
+
+    // MARK: Tags and backlinks
+
+    @MainActor
+    func testTagsRoundTrip() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("emmaus-tags-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let user = UserStore(path: dir.appendingPathComponent("user.db"))
+
+        user.addTag("Prayer", book: 19, chapter: 23, verse: 1)
+        user.addTag("prayer", book: 19, chapter: 23, verse: 1)
+        let key = VerseKey(book: 19, chapter: 23, verse: 1)
+        XCTAssertEqual(user.tags(for: key), ["prayer"])
+        XCTAssertEqual(user.allTags, ["prayer"])
+
+        let reopened = UserStore(path: dir.appendingPathComponent("user.db"))
+        XCTAssertEqual(reopened.tags(for: key), ["prayer"])
+
+        reopened.removeTag("prayer", book: 19, chapter: 23, verse: 1)
+        XCTAssertTrue(reopened.tags(for: key).isEmpty)
+    }
+
+    @MainActor
+    func testNotesMentioningAReference() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("emmaus-backlinks-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let user = UserStore(path: dir.appendingPathComponent("user.db"))
+        user.saveNote(book: 1, chapter: 1, verse: 1, body: "Compare John 3:16 on this point.")
+        user.saveNote(book: 43, chapter: 3, verse: 16, body: "The verse itself.")
+
+        let mentions = user.notesMentioning("John 3:16", excluding: VerseKey(book: 43, chapter: 3, verse: 16))
+        XCTAssertEqual(mentions.count, 1)
+        XCTAssertEqual(mentions.first?.book, 1)
+    }
+
+    // MARK: Gloss reader data
+
+    func testChapterGlossesGroupByVerse() throws {
+        let store = BibleStore(db: try openLibraryDatabase())
+        let glosses = store.chapterGlosses(book: 1, chapter: 1)
+        XCTAssertFalse(glosses.isEmpty)
+        XCTAssertFalse(glosses[1]?.isEmpty ?? true)
+    }
 }

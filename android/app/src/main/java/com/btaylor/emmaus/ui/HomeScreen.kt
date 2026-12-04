@@ -483,7 +483,7 @@ private fun RecentNotesCard(vm: AppViewModel, notes: List<BookNote>) {
 @Composable
 private fun HomePlanCard(vm: AppViewModel) {
     val c = Emmaus.colors
-    val definition = PlanLibrary.definition(vm.activePlanId) ?: PlanLibrary.definitions.first()
+    val definition = vm.planDefinition(vm.activePlanId) ?: PlanLibrary.definitions.first()
     val completed = vm.planCompleted(definition)
     val next = vm.currentPlanDay(definition)
     val fraction = if (definition.days == 0) 0f else completed.toFloat() / definition.days

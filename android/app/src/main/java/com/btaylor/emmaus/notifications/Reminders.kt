@@ -17,6 +17,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.btaylor.emmaus.MainActivity
 import com.btaylor.emmaus.R
+import com.btaylor.emmaus.data.PlanDefinition
 import com.btaylor.emmaus.data.PlanLibrary
 import com.btaylor.emmaus.data.UserStore
 import org.json.JSONObject
@@ -84,7 +85,7 @@ object Reminders {
         val snapshot = Snapshot.read(context)
         if (!snapshot.planOn && !snapshot.verseOn) return
 
-        val definition = PlanLibrary.definition(snapshot.planId) ?: PlanLibrary.definitions.first()
+        val definition = reminderPlan(snapshot) ?: PlanLibrary.definitions.first()
         val day = minOf(snapshot.completed + 1, definition.days)
         val verse = DailyVerses.today()
         val title = if (snapshot.planOn) "Day $day of ${definition.name}" else "Verse for today"
@@ -97,12 +98,23 @@ object Reminders {
         post(context, title, text)
     }
 
+    /** Resolves the stored plan, including a user-built "custom" plan. */
+    private fun reminderPlan(snapshot: Snapshot): PlanDefinition? {
+        PlanLibrary.definition(snapshot.planId)?.let { return it }
+        if (snapshot.planId != PlanLibrary.CUSTOM_PLAN_ID) return null
+        val scope = PlanLibrary.parseScope(snapshot.customScope) ?: return null
+        if (snapshot.customDays <= 0) return null
+        return PlanLibrary.customDefinition(scope, snapshot.customDays)
+    }
+
     /** Reads only what a notification needs, without opening the full user store. */
     private data class Snapshot(
         val planOn: Boolean,
         val verseOn: Boolean,
         val planId: String,
-        val completed: Int
+        val completed: Int,
+        val customScope: String,
+        val customDays: Int
     ) {
         companion object {
             fun read(context: Context): Snapshot {
@@ -119,7 +131,9 @@ object Reminders {
                     planOn = settings?.optString("reminders") == "1",
                     verseOn = settings?.optString("verseOfDay") == "1",
                     planId = planId,
-                    completed = completed
+                    completed = completed,
+                    customScope = settings?.optString("customPlan.scope").orEmpty(),
+                    customDays = settings?.optString("customPlan.days")?.toIntOrNull() ?: 0
                 )
             }
         }

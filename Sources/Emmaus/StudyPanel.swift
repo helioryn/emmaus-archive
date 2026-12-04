@@ -16,6 +16,8 @@ struct StudyPanel: View {
     @State private var remoteVerses: [String: String] = [:]
     @State private var remoteLoading: Set<String> = []
     @State private var showAllOccurrences = false
+    @State private var glanceTranslations: [(String, String, String)] = []
+    @State private var tagInput = ""
     @FocusState private var noteFocused: Bool
 
     private var refKey: String {
@@ -160,6 +162,7 @@ struct StudyPanel: View {
     private var studyTab: some View {
         let t = app.theme
         return VStack(alignment: .leading, spacing: 16) {
+            glanceSection(t)
             trailSection(t)
             if !crossRefs.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -292,6 +295,174 @@ struct StudyPanel: View {
     }
 
     // MARK: - Word tab
+
+    private func tagSection(_ t: Theme, verse: Int) -> some View {
+        let key = VerseKey(book: app.bookId, chapter: app.chapter, verse: verse)
+        let tags = user.tags(for: key)
+        return VStack(alignment: .leading, spacing: 7) {
+            SectionLabel(text: "Tags", theme: t)
+            if !tags.isEmpty {
+                FlowLayout(spacing: 5, lineSpacing: 5) {
+                    ForEach(tags, id: \.self) { tag in
+                        HStack(spacing: 4) {
+                            Text(tag)
+                                .font(.system(size: 9.5))
+                                .foregroundColor(t.ink.opacity(0.9))
+                            Button {
+                                user.removeTag(tag, book: app.bookId, chapter: app.chapter, verse: verse)
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 6.5, weight: .bold))
+                                    .foregroundColor(t.secondary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(t.card))
+                    }
+                }
+            }
+            HStack(spacing: 6) {
+                TextField("Add a tag", text: $tagInput)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 10.5))
+                    .onSubmit { commitTag(verse: verse) }
+                Button("Add") { commitTag(verse: verse) }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(t.accent)
+                    .disabled(tagInput.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+    }
+
+    private func commitTag(verse: Int) {
+        user.addTag(tagInput, book: app.bookId, chapter: app.chapter, verse: verse)
+        tagInput = ""
+    }
+
+    private func backlinkSection(_ t: Theme, verse: Int) -> some View {
+        let key = VerseKey(book: app.bookId, chapter: app.chapter, verse: verse)
+        let label = ReferenceParser.label(book: app.bookId, chapter: app.chapter, verse: verse)
+        let mentions = user.notesMentioning(label, excluding: key)
+        return Group {
+            if !mentions.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionLabel(text: "Mentioned in your notes", theme: t)
+                    ForEach(mentions) { note in
+                        Button {
+                            app.open(book: note.book, chapter: note.chapter, verse: note.verse)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(ReferenceParser.label(book: note.book, chapter: note.chapter, verse: note.verse))
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundColor(t.accent)
+                                Text(note.body.replacingOccurrences(of: "\n", with: " "))
+                                    .font(.system(size: 10.5))
+                                    .foregroundColor(t.secondary)
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .padding(8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(t.card))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The one-panel answer: the verse's words, a commentary excerpt and other
+    /// translations, before the reader asks a second question.
+    @ViewBuilder
+    private func glanceSection(_ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let code = app.selectedMorph(),
+               let plain = Morphology.plainEnglish(code, bible: app.bible) {
+                VStack(alignment: .leading, spacing: 2) {
+                    SectionLabel(text: "This word", theme: t)
+                    Text(plain)
+                        .font(Typography.reading(size: 12, serif: true))
+                        .foregroundColor(t.ink.opacity(0.9))
+                }
+            }
+            if !verseWords.isEmpty {
+                SectionLabel(text: "Words in this verse", theme: t)
+                FlowLayout(spacing: 5, lineSpacing: 5) {
+                    ForEach(verseWords.prefix(10)) { word in
+                        Button {
+                            app.lookupStrongs(word.id)
+                            app.inspectorTab = .word
+                        } label: {
+                            HStack(spacing: 3) {
+                                Text(word.id)
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundColor(t.accent)
+                                Text(word.gloss.isEmpty ? word.translit : String(word.gloss.prefix(18)))
+                                    .font(.system(size: 10))
+                                    .foregroundColor(t.ink.opacity(0.9))
+                            }
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(t.card))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            if let first = commentary.first {
+                Button {
+                    app.inspectorTab = .commentary
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(BibleStore.commentaryNames[first.work] ?? first.work)
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundColor(t.accent)
+                            Text("·")
+                                .foregroundColor(t.secondary.opacity(0.5))
+                            Text(ReferenceParser.label(book: first.book, chapter: first.chapter, verse: first.verseStart))
+                                .font(.system(size: 9))
+                                .foregroundColor(t.secondary)
+                        }
+                        Text(first.body.replacingOccurrences(of: "\n", with: " "))
+                            .font(Typography.reading(size: 11.5, serif: true))
+                            .foregroundColor(t.ink.opacity(0.85))
+                            .lineLimit(4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(t.card))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            if !glanceTranslations.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(glanceTranslations, id: \.0) { item in
+                        HStack(alignment: .top, spacing: 7) {
+                            Text(item.1)
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundColor(t.accent)
+                                .frame(width: 34, alignment: .leading)
+                            Text(item.2)
+                                .font(Typography.reading(size: 11, serif: true))
+                                .foregroundColor(t.secondary)
+                                .lineLimit(2)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(t.bg2.opacity(0.45)))
+    }
 
     private var wordTab: some View {
         let t = app.theme
@@ -909,6 +1080,9 @@ struct StudyPanel: View {
                 .font(.system(size: 9.5))
                 .foregroundColor(t.secondary.opacity(0.8))
 
+            tagSection(t, verse: verse)
+            backlinkSection(t, verse: verse)
+
             SectionLabel(text: "Highlight", theme: t)
             HStack(spacing: 8) {
                 ForEach(0..<5, id: \.self) { i in
@@ -998,6 +1172,14 @@ struct StudyPanel: View {
             app.selectedStrongs = verseWords.first?.id
         }
         loadNote()
+        glanceTranslations = []
+        for code in ["BSB", "KJV", "ASV", "WEB"] where code != app.translationCode {
+            guard app.bible.isInstalled(code) else { continue }
+            if let text = app.bible.verseText(translation: code, book: app.bookId, chapter: app.chapter, verse: v) {
+                glanceTranslations.append((code, app.bible.translation(code)?.short ?? code, text))
+            }
+            if glanceTranslations.count == 2 { break }
+        }
         remoteVerses = [:]
         for tr in app.remoteTranslations {
             if let cached = user.cachedCloudChapter(translation: tr.code, book: app.bookId, chapter: app.chapter),

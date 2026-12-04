@@ -101,6 +101,9 @@ final class AppState: ObservableObject {
     @Published var showOnboarding = false
     /// Original language first, or the English gloss first.
     @Published var glossFirst = false
+    /// Interlinear glosses under every verse while reading.
+    @Published var glossReader = false
+    @Published var chapterGlosses: [Int: [String]] = [:]
     @Published var showReferenceJump = false
     @Published var lineSpacing: Double = 8
     @Published var serif: Bool = true
@@ -252,6 +255,7 @@ final class AppState: ObservableObject {
         searchTranslation = user.string("searchTranslation", "BSB")
         parallelCode = user.string("parallel", "")
         glossFirst = user.bool("glossFirst", false)
+        glossReader = user.bool("glossReader", false)
     }
 
     func saveSettings() {
@@ -264,6 +268,7 @@ final class AppState: ObservableObject {
         user.setSetting("verseNumbers", showVerseNumbers)
         user.setSetting("showInspector", showInspector)
         user.setSetting("glossFirst", glossFirst)
+        user.setSetting("glossReader", glossReader)
         user.setSetting("searchTranslation", searchTranslation)
     }
 
@@ -302,6 +307,7 @@ final class AppState: ObservableObject {
         user.recordHistory(book: bookId, chapter: chapter)
         savePosition()
         refreshParallel()
+        refreshGlosses()
     }
 
     func setParallel(_ code: String) {
@@ -457,6 +463,20 @@ final class AppState: ObservableObject {
 
     /// Set by next/previous so a chapter change starts at the top.
     var suppressResumeOnce = false
+
+    func setGlossReader(_ on: Bool) {
+        glossReader = on
+        user.setSetting("glossReader", on)
+        refreshGlosses()
+    }
+
+    private func refreshGlosses() {
+        guard glossReader, let data = chapterData else {
+            chapterGlosses = [:]
+            return
+        }
+        chapterGlosses = bible.chapterGlosses(book: data.book, chapter: data.chapter)
+    }
 
     func nextChapter() {
         suppressResumeOnce = true

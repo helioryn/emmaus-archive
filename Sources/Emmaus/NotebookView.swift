@@ -13,6 +13,7 @@ struct NotebookView: View {
     @State private var editorText = ""
     @State private var loadingNote = false
     @State private var query = ""
+    @State private var selectedTag: String?
 
     private var needle: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -29,7 +30,12 @@ struct NotebookView: View {
     }
 
     private var filteredNotes: [Note] {
-        user.allNotes.filter { matches(text: $0.body, book: $0.book, chapter: $0.chapter, verse: $0.verse) }
+        user.allNotes.filter { note in
+            guard matches(text: note.body, book: note.book, chapter: note.chapter, verse: note.verse) else { return false }
+            guard let selectedTag else { return true }
+            let key = VerseKey(book: note.book, chapter: note.chapter, verse: note.verse)
+            return user.tags(for: key).contains(selectedTag)
+        }
     }
 
     private var filteredHighlights: [VerseKey] {
@@ -49,6 +55,7 @@ struct NotebookView: View {
         VStack(spacing: 0) {
             header
             searchRow
+            if tab == .notes && !user.allTags.isEmpty { tagBar }
             switch tab {
             case .notes: notesView
             case .highlights: highlightsView
@@ -140,6 +147,35 @@ struct NotebookView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(t.card))
         .padding(.horizontal, 24)
         .padding(.bottom, 8)
+    }
+
+    private var tagBar: some View {
+        let t = app.theme
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 5) {
+                tagChip("All", tag: nil, theme: t)
+                ForEach(user.allTags, id: \.self) { tag in
+                    tagChip(tag, tag: tag, theme: t)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 8)
+        }
+    }
+
+    private func tagChip(_ label: String, tag: String?, theme t: Theme) -> some View {
+        let active = selectedTag == tag
+        return Button {
+            selectedTag = tag
+        } label: {
+            Text(label)
+                .font(.system(size: 9.5, weight: active ? .semibold : .regular))
+                .foregroundColor(active ? t.card : t.secondary)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(active ? t.accent : t.card))
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder

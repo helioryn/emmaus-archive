@@ -12,14 +12,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -27,28 +31,41 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.btaylor.emmaus.AppViewModel
 import com.btaylor.emmaus.data.PlanDefinition
 import com.btaylor.emmaus.data.PlanLibrary
 import com.btaylor.emmaus.data.PlanDay
+import kotlin.math.roundToInt
 
 @Composable
 fun PlansScreen(vm: AppViewModel) {
-    val definition = vm.openPlanId?.let { PlanLibrary.definition(it) }
+    val definition = vm.openPlanId?.let { vm.planDefinition(it) }
     if (definition == null) PlanList(vm) else PlanDetail(vm, definition)
 }
 
 @Composable
 private fun PlanList(vm: AppViewModel) {
     val c = Emmaus.colors
+    var buildOpen by remember { mutableStateOf(false) }
+    val custom = vm.customPlanDefinition()
+    val plans = listOfNotNull(custom) + PlanLibrary.definitions
+
     Column(Modifier.fillMaxSize().background(c.background)) {
         Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp)) {
             Text("Reading Plans", color = c.ink, fontFamily = ReadingFont, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
@@ -59,12 +76,111 @@ private fun PlanList(vm: AppViewModel) {
                 modifier = Modifier.padding(top = 3.dp)
             )
         }
+        OutlinedButton(
+            onClick = { buildOpen = true },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+            shape = RoundedCornerShape(9.dp)
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = null, tint = c.accent, modifier = Modifier.width(16.dp))
+            Spacer(Modifier.width(7.dp))
+            Text(if (custom == null) "Build a plan" else "Edit your plan", color = c.ink, fontSize = 11.5.sp)
+        }
+        Spacer(Modifier.height(8.dp))
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            items(PlanLibrary.definitions, key = { it.id }) { definition ->
+            items(plans, key = { it.id }) { definition ->
                 PlanCard(vm, definition)
+            }
+        }
+    }
+
+    if (buildOpen) BuildPlanDialog(vm, onDismiss = { buildOpen = false })
+}
+
+@Composable
+private fun BuildPlanDialog(vm: AppViewModel, onDismiss: () -> Unit) {
+    val c = Emmaus.colors
+    val existing = vm.customPlanDefinition()
+    var scopeIndex by remember {
+        mutableStateOf(
+            PlanLibrary.scopes.indexOfFirst { it.bookRange == existing?.bookRange }
+                .let { if (it >= 0) it else 0 }
+        )
+    }
+    var days by remember { mutableStateOf((existing?.days ?: 90).toFloat()) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(c.surface)
+                .padding(18.dp)
+        ) {
+            Text("Build a plan", color = c.ink, fontFamily = ReadingFont, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Choose what to read and how many days you want.",
+                color = c.muted,
+                fontSize = 10.5.sp,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.height(12.dp))
+            Column(
+                Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                PlanLibrary.scopes.forEachIndexed { index, scope ->
+                    val active = index == scopeIndex
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (active) c.accent.copy(alpha = 0.10f) else c.surfaceAlt)
+                            .clickable { scopeIndex = index }
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(scope.label, color = c.ink, fontSize = 12.sp)
+                        Spacer(Modifier.weight(1f))
+                        if (active) EmmausPill("Selected", filled = true)
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("Days")
+                Spacer(Modifier.weight(1f))
+                Text("${days.roundToInt()} days", color = c.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Slider(
+                value = days,
+                onValueChange = { days = it },
+                valueRange = 7f..730f,
+                steps = 722,
+                colors = SliderDefaults.colors(
+                    thumbColor = c.accent,
+                    activeTrackColor = c.accent,
+                    inactiveTrackColor = c.border
+                )
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("7", color = c.muted, fontSize = 9.sp)
+                Spacer(Modifier.weight(1f))
+                Text("730", color = c.muted, fontSize = 9.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = c.muted, fontSize = 12.sp)
+                }
+                TextButton(onClick = {
+                    vm.createCustomPlan(PlanLibrary.scopes[scopeIndex].bookRange, days.roundToInt())
+                    onDismiss()
+                }) {
+                    Text(if (existing == null) "Create" else "Save", color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

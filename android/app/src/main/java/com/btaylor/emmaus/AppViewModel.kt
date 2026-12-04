@@ -20,6 +20,7 @@ import com.btaylor.emmaus.data.CommentaryEntry
 import com.btaylor.emmaus.data.CrossRef
 import com.btaylor.emmaus.data.DailyVerse
 import com.btaylor.emmaus.data.InterlinearWord
+import com.btaylor.emmaus.data.Morphology
 import com.btaylor.emmaus.data.PackCatalog
 import com.btaylor.emmaus.data.PlanDay
 import com.btaylor.emmaus.data.PlanDefinition
@@ -104,6 +105,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var activePlanId by mutableStateOf(user.setting("activePlan", "bible-year"))
         private set
     private val planCache = mutableMapOf<String, ReadingPlan>()
+
+    /** The plan behind an id, including the user-built "custom" plan. */
+    fun planDefinition(id: String): PlanDefinition? =
+        PlanLibrary.definition(id) ?: if (id == PlanLibrary.CUSTOM_PLAN_ID) customPlanDefinition() else null
+
+    fun customPlanDefinition(): PlanDefinition? {
+        val scope = PlanLibrary.parseScope(user.setting("customPlan.scope")) ?: return null
+        val days = user.intSetting("customPlan.days", 0)
+        if (days <= 0) return null
+        return PlanLibrary.customDefinition(scope, days)
+    }
+
+    /** Saves the scope and length, starts the plan from day one, and makes it active. */
+    fun createCustomPlan(scope: IntRange, days: Int) {
+        val definition = PlanLibrary.customDefinition(scope, days)
+        user.setSetting("customPlan.scope", "${definition.bookRange.first}-${definition.bookRange.last}")
+        user.setSetting("customPlan.days", definition.days)
+        user.clearPlanDays(PlanLibrary.CUSTOM_PLAN_ID)
+        planCache.remove(PlanLibrary.CUSTOM_PLAN_ID)
+        selectPlan(definition)
+        openPlanId = null
+    }
 
     fun readingPlan(definition: PlanDefinition): ReadingPlan =
         planCache.getOrPut(definition.id) { PlanLibrary.plan(definition, bible.books) }
@@ -767,6 +790,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         sheetTab = SheetTab.WORD
         sheetOpen = true
     }
+
+    /**
+     * Plain-English parsing for the selected Strong's word as it appears in the verse
+     * on screen, using the interlinear morphology code. Null outside a verse.
+     */
+    fun selectedWordParsing(): String? {
+        val entry = selectedStrongs ?: return null
+        val verseNumber = selectedVerse ?: return null
+        val target = bible.normalizeStrong(entry.id)
+
+        val interlinearWord = interlinear.firstOrNull { candidate ->
+            candidate.morph.isNotBlank() &&
+                strongsIds(candidate.strongs).any { bible.normalizeStrong(it) == target }
+        }
+        if (interlinearWord != null) {
+            return Morphology.describe(interlinearWord.lang, interlinearWord.morph) { code ->
+                bible.morphExpansion(code)
+            }
+        }
+
+        // Tagged translations also carry a morphology code next to each Strong's number.
+        val token = chapterData?.verses?.firstOrNull { it.number == verseNumber }
+            ?.tokens?.firstOrNull { candidate ->
+                candidate.strongs.any { bible.normalizeStrong(it) == target }
+            } ?: return null
+        val index = token.strongs.indexOfFirst { bible.normalizeStrong(it) == target }
+        val code = token.morph.getOrNull(index) ?: token.morph.firstOrNull() ?: return null
+        return Morphology.describe(if (entry.isHebrew) "he" else "grc", code) { value ->
+            bible.morphExpansion(value)
+        }
+    }
+
+    private fun strongsIds(raw: String): List<String> =
+        raw.split(' ', ',', '/', ';').map { it.trim() }.filter { it.isNotEmpty() }
 
     private fun loadStudy(verse: Int) {
         selectedVerse = verse

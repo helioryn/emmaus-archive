@@ -23,11 +23,27 @@ data class ReadingPlan(
     val days: List<PlanDay>
 )
 
+/** A range of books offered when building a plan. */
+data class PlanScope(val label: String, val bookRange: IntRange)
+
 /**
  * Plans are derived from the canon at runtime, matching `Sources/Emmaus/Plans.swift`.
  * Nothing is stored until a day is marked complete.
  */
 object PlanLibrary {
+    /** The user-built plan reuses this id for its definition and its "custom:day" progress keys. */
+    const val CUSTOM_PLAN_ID = "custom"
+
+    val scopes = listOf(
+        PlanScope("Whole Bible", 1..66),
+        PlanScope("New Testament", 40..66),
+        PlanScope("Old Testament", 1..39),
+        PlanScope("Gospels", 40..43),
+        PlanScope("Psalms & Proverbs", 19..20),
+        PlanScope("Paul", 45..57),
+        PlanScope("Wisdom", 18..22)
+    )
+
     val definitions = listOf(
         PlanDefinition("bible-year", "The Bible in a Year", "Every chapter, Old and New Testaments", 365, 1..66),
         PlanDefinition("nt-90", "New Testament in 90 Days", "Matthew through Revelation", 90, 40..66),
@@ -38,6 +54,26 @@ object PlanLibrary {
     )
 
     fun definition(id: String): PlanDefinition? = definitions.firstOrNull { it.id == id }
+
+    /** The user-built plan, or null when they have not created one yet. */
+    fun customDefinition(scope: IntRange, days: Int): PlanDefinition {
+        val cleanDays = days.coerceIn(7, 730)
+        return PlanDefinition(CUSTOM_PLAN_ID, "Your plan", scopeLabel(scope), cleanDays, scope)
+    }
+
+    fun scopeLabel(scope: IntRange): String =
+        scopes.firstOrNull { it.bookRange == scope }?.label
+            ?: "Books ${scope.first}–${scope.last}"
+
+    /** Reads the "1-66" form stored in UserStore. Invalid values return null. */
+    fun parseScope(value: String): IntRange? {
+        val parts = value.split('-')
+        if (parts.size != 2) return null
+        val first = parts[0].toIntOrNull() ?: return null
+        val last = parts[1].toIntOrNull() ?: return null
+        if (first !in 1..66 || last !in 1..66 || first > last) return null
+        return first..last
+    }
 
     fun chapters(definition: PlanDefinition, books: List<Book>): List<ReadingLocation> {
         val out = mutableListOf<ReadingLocation>()

@@ -164,6 +164,7 @@ struct ReaderView: View {
                     } else if let data = app.chapterData {
                         LazyVStack(alignment: .leading, spacing: 2) {
                             ForEach(data.verses) { verse in
+                                VStack(alignment: .leading, spacing: 0) {
                                 VerseBlock(
                                     verse: verse,
                                     book: app.bookId,
@@ -240,6 +241,17 @@ struct ReaderView: View {
                                         )
                                     }
                                 )
+                                if app.glossReader,
+                                   let glosses = app.chapterGlosses[verse.number],
+                                   !glosses.isEmpty {
+                                    Text(glosses.joined(separator: " · "))
+                                        .font(Typography.reading(size: 11, serif: true))
+                                        .foregroundColor(t.secondary)
+                                        .padding(.leading, 24)
+                                        .padding(.trailing, 12)
+                                        .padding(.bottom, 6)
+                                }
+                                }
                             }
                         }
                         if app.isUsingStaleCache {

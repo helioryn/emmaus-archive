@@ -53,6 +53,7 @@ final class UserStore: ObservableObject {
     @Published private(set) var activityDays: Set<String> = []
     @Published private(set) var recentReadings: [Location] = []
     @Published private(set) var sermons: [Sermon] = []
+    @Published private(set) var noteTags: [VerseKey: [String]] = [:]
 
     init(path: URL? = nil) {
         if let path {
@@ -124,6 +125,9 @@ final class UserStore: ObservableObject {
             translation TEXT, book INT, chapter INT, verse INT, text TEXT, fetched REAL,
             PRIMARY KEY(translation, book, chapter, verse));
         CREATE TABLE IF NOT EXISTS search_history(query TEXT PRIMARY KEY, last_used REAL);
+        CREATE TABLE IF NOT EXISTS note_tags(
+            book INT, chapter INT, verse INT, tag TEXT,
+            PRIMARY KEY(book, chapter, verse, tag));
         CREATE TABLE IF NOT EXISTS sermons(
             id TEXT PRIMARY KEY, title TEXT, series TEXT, date_iso TEXT, template TEXT,
             reference TEXT, big_idea TEXT, introduction TEXT, points TEXT, illustration TEXT,
@@ -163,6 +167,13 @@ final class UserStore: ObservableObject {
         for r in db.rows("SELECT * FROM highlights") {
             let k = VerseKey(book: r["book"] as? Int ?? 0, chapter: r["chapter"] as? Int ?? 0, verse: r["verse"] as? Int ?? 0)
             highlights[k] = r["color"] as? Int ?? 0
+        }
+        noteTags = [:]
+        for row in db.rows("SELECT * FROM note_tags ORDER BY tag") {
+            let key = VerseKey(book: row["book"] as? Int ?? 0,
+                               chapter: row["chapter"] as? Int ?? 0,
+                               verse: row["verse"] as? Int ?? 0)
+            noteTags[key, default: []].append(row["tag"] as? String ?? "")
         }
         bookmarks = Set(db.rows("SELECT * FROM bookmarks").map {
             VerseKey(book: $0["book"] as? Int ?? 0, chapter: $0["chapter"] as? Int ?? 0, verse: $0["verse"] as? Int ?? 0)
@@ -212,6 +223,44 @@ final class UserStore: ObservableObject {
     func setSetting(_ key: String, _ value: Bool) { setSetting(key, value ? "1" : "0") }
 
     // MARK: - History & activity
+
+    // MARK: - Tags and links
+
+    func tags(for key: VerseKey) -> [String] {
+        noteTags[key] ?? []
+    }
+
+    var allTags: [String] {
+        Set(noteTags.values.flatMap { $0 }).sorted()
+    }
+
+    func addTag(_ tag: String, book: Int, chapter: Int, verse: Int) {
+        let cleaned = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !cleaned.isEmpty else { return }
+        _ = persist("INSERT OR IGNORE INTO note_tags(book,chapter,verse,tag) VALUES(?,?,?,?)",
+                    [book, chapter, verse, cleaned])
+        let key = VerseKey(book: book, chapter: chapter, verse: verse)
+        if !(noteTags[key] ?? []).contains(cleaned) { noteTags[key, default: []].append(cleaned) }
+    }
+
+    func removeTag(_ tag: String, book: Int, chapter: Int, verse: Int) {
+        _ = persist("DELETE FROM note_tags WHERE book=? AND chapter=? AND verse=? AND tag=?",
+                    [book, chapter, verse, tag])
+        let key = VerseKey(book: book, chapter: chapter, verse: verse)
+        noteTags[key]?.removeAll { $0 == tag }
+        if noteTags[key]?.isEmpty == true { noteTags[key] = nil }
+    }
+
+    /// Notes elsewhere that mention this passage by reference, e.g. "John 3:16".
+    func notesMentioning(_ label: String, excluding key: VerseKey, limit: Int = 5) -> [Note] {
+        guard label.count > 3 else { return [] }
+        return notes.values
+            .filter { VerseKey(book: $0.book, chapter: $0.chapter, verse: $0.verse) != key }
+            .filter { $0.body.localizedCaseInsensitiveContains(label) }
+            .sorted { $0.updated > $1.updated }
+            .prefix(limit)
+            .map { $0 }
+    }
 
     // MARK: - Sermons
 

@@ -479,6 +479,16 @@ class BibleDb(private val context: Context) {
         return 0
     }
 
+    /** The "Function=Verb; Tense=Aorist; ..." gloss for a Greek or Hebrew morph code. */
+    fun morphExpansion(code: String): String? {
+        val clean = code.trim()
+        if (clean.isEmpty()) return null
+        db.rawQuery("SELECT expansion FROM morph WHERE codes=? LIMIT 1", arrayOf(clean)).use { c ->
+            if (c.moveToFirst()) return c.getString(0)
+        }
+        return null
+    }
+
     fun search(
         raw: String,
         translation: String,

@@ -1,6 +1,7 @@
 package com.btaylor.emmaus.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -68,5 +69,31 @@ class PlanLibraryTest {
     @Test
     fun labelHandlesEmptyDay() {
         assertEquals("—", PlanLibrary.label(emptyList(), books()))
+    }
+
+    @Test
+    fun customDefinitionUsesScopeAndDays() {
+        val definition = PlanLibrary.customDefinition(40..43, 60)
+        assertEquals(PlanLibrary.CUSTOM_PLAN_ID, definition.id)
+        assertEquals("Your plan", definition.name)
+        assertEquals("Gospels", definition.subtitle)
+        assertEquals(60, definition.days)
+        assertEquals(40..43, definition.bookRange)
+        assertEquals(60, PlanLibrary.plan(definition, books()).days.size)
+    }
+
+    @Test
+    fun customDefinitionClampsDays() {
+        assertEquals(7, PlanLibrary.customDefinition(1..66, 1).days)
+        assertEquals(730, PlanLibrary.customDefinition(1..66, 2000).days)
+    }
+
+    @Test
+    fun parseScopeRoundTripsStoredRanges() {
+        assertEquals(1..66, PlanLibrary.parseScope("1-66"))
+        assertEquals(45..57, PlanLibrary.parseScope("45-57"))
+        assertNull(PlanLibrary.parseScope(""))
+        assertNull(PlanLibrary.parseScope("66-1"))
+        assertNull(PlanLibrary.parseScope("0-66"))
     }
 }

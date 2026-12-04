@@ -120,6 +120,15 @@ struct SettingsView: View {
             .font(.system(size: 11.5))
             .toggleStyle(EmmausToggleStyle(theme: t))
             HStack(spacing: 12) {
+                Toggle("Interlinear glosses in the reader", isOn: Binding(
+                    get: { app.glossReader },
+                    set: { app.setGlossReader($0) }
+                ))
+                .toggleStyle(EmmausToggleStyle(theme: t))
+                .font(.system(size: 11.5))
+                Spacer()
+            }
+            HStack(spacing: 12) {
                 Text("Parallel translation").font(.system(size: 11.5)).foregroundColor(t.secondary)
                 Picker("", selection: Binding(get: { app.parallelCode }, set: { app.setParallel($0) })) {
                     Text("Off").tag("")

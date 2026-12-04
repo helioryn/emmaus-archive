@@ -325,7 +325,7 @@ private fun WordTab(vm: AppViewModel) {
     }
     if (entry != null) {
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
-            StrongsDetail(vm, entry) { b, ch, v ->
+            StrongsDetail(vm, entry, vm.selectedWordParsing()) { b, ch, v ->
                 vm.open(b, ch, v)
                 vm.sheetOpen = false
             }

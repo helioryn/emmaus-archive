@@ -18,13 +18,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -50,7 +54,21 @@ fun NotebookScreen(vm: AppViewModel) {
     val c = Emmaus.colors
     var exportOpen by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(0) }
+    var query by remember { mutableStateOf("") }
     val tabs = listOf("Notes", "Highlights", "Bookmarks")
+
+    val filtering = query.isNotBlank()
+    val noteKeys = vm.user.noteKeys()
+    val highlightKeys = vm.user.highlightKeys()
+    val bookmarkKeys = vm.user.bookmarkKeys()
+    val visibleNotes = if (filtering) noteKeys.filter { noteMatches(vm, it, query) } else noteKeys
+    val visibleHighlights = if (filtering) highlightKeys.filter { refMatches(vm, it, query) } else highlightKeys
+    val visibleBookmarks = if (filtering) bookmarkKeys.filter { refMatches(vm, it, query) } else bookmarkKeys
+    val matchCount = when (tab) {
+        0 -> visibleNotes.size
+        1 -> visibleHighlights.size
+        else -> visibleBookmarks.size
+    }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
         Row(
@@ -80,22 +98,85 @@ fun NotebookScreen(vm: AppViewModel) {
             }
         }
 
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)),
+                placeholder = { Text("Search notes or a reference…", fontSize = 12.5.sp) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.accent) },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 13.sp, color = c.ink),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = c.surface,
+                    unfocusedContainerColor = c.surface,
+                    focusedIndicatorColor = c.accent,
+                    unfocusedIndicatorColor = c.border
+                )
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (filtering) "$matchCount ${if (matchCount == 1) "match" else "matches"}" else "Note text or a reference like John 1:1",
+                    color = c.muted,
+                    fontSize = 9.5.sp
+                )
+                Spacer(Modifier.weight(1f))
+                if (filtering) {
+                    Text(
+                        "Clear",
+                        color = c.accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { query = "" }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
         when (tab) {
-            0 -> NotesList(vm)
-            1 -> HighlightsList(vm)
-            else -> BookmarksList(vm)
+            0 -> NotesList(vm, visibleNotes, filtering)
+            1 -> HighlightsList(vm, visibleHighlights, filtering)
+            else -> BookmarksList(vm, visibleBookmarks, filtering)
         }
     }
 
     if (exportOpen) ExportDialog(vm) { exportOpen = false }
 }
 
+/** Reference labels are compared without spaces, so "john1:1" still finds "John 1:1". */
+private fun normalized(value: String): String = value.lowercase().replace(Regex("\\s+"), "")
+
+private fun refMatches(vm: AppViewModel, key: String, query: String): Boolean {
+    val (b, ch, v) = vm.user.parseKey(key) ?: return false
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return true
+    if (normalized(refLabel(vm.bible.book(b), ch, v)).contains(normalized(trimmed))) return true
+    val parsed = vm.parseReference(trimmed) ?: return false
+    val (book, chapter, verse) = parsed
+    return book == b && chapter == ch && (verse == null || verse == v)
+}
+
+private fun noteMatches(vm: AppViewModel, key: String, query: String): Boolean {
+    if (refMatches(vm, key, query)) return true
+    val body = vm.user.notes[key] ?: return false
+    return body.contains(query.trim(), ignoreCase = true)
+}
+
 @Composable
-private fun NotesList(vm: AppViewModel) {
+private fun NotesList(vm: AppViewModel, keys: List<String>, filtering: Boolean) {
     val c = Emmaus.colors
-    val keys = vm.user.noteKeys()
     if (keys.isEmpty()) {
-        EmptyNote("No notes yet", "Open a verse, tap its number, and use the Notes tab.", vm)
+        if (filtering) {
+            EmptyNote("No matches", "Try another word or reference.", vm)
+        } else {
+            EmptyNote("No notes yet", "Open a verse, tap its number, and use the Notes tab.", vm)
+        }
         return
     }
     LazyColumn(
@@ -132,11 +213,14 @@ private fun NotesList(vm: AppViewModel) {
 }
 
 @Composable
-private fun HighlightsList(vm: AppViewModel) {
+private fun HighlightsList(vm: AppViewModel, keys: List<String>, filtering: Boolean) {
     val c = Emmaus.colors
-    val keys = vm.user.highlightKeys()
     if (keys.isEmpty()) {
-        EmptyNote("No highlights", "Select a verse, open Notes, and choose a highlight color.", vm)
+        if (filtering) {
+            EmptyNote("No matches", "Try another reference or clear the search.", vm)
+        } else {
+            EmptyNote("No highlights", "Select a verse, open Notes, and choose a highlight color.", vm)
+        }
         return
     }
     LazyColumn(
@@ -170,11 +254,14 @@ private fun HighlightsList(vm: AppViewModel) {
 }
 
 @Composable
-private fun BookmarksList(vm: AppViewModel) {
+private fun BookmarksList(vm: AppViewModel, keys: List<String>, filtering: Boolean) {
     val c = Emmaus.colors
-    val keys = vm.user.bookmarkKeys()
     if (keys.isEmpty()) {
-        EmptyNote("No bookmarks", "Bookmark a verse from the study sheet and it will appear here.", vm)
+        if (filtering) {
+            EmptyNote("No matches", "Try another reference or clear the search.", vm)
+        } else {
+            EmptyNote("No bookmarks", "Bookmark a verse from the study sheet and it will appear here.", vm)
+        }
         return
     }
     LazyColumn(

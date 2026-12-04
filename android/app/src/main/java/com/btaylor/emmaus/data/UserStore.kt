@@ -380,6 +380,14 @@ class UserStore(private val file: File) {
     fun completedPlanDays(plan: String): Int =
         planDays.keys.count { it.startsWith("$plan:") }
 
+    /** Forget every completed day for one plan, e.g. when the user rebuilds it. */
+    fun clearPlanDays(plan: String) {
+        val keys = planDays.keys.filter { it.startsWith("$plan:") }
+        if (keys.isEmpty()) return
+        keys.forEach { planDays.remove(it) }
+        save()
+    }
+
     companion object {
         /** Settings that are safe to export: everything except credentials. */
         fun exportableSettings(settings: Map<String, String>): Map<String, String> =

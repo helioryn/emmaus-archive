@@ -292,6 +292,21 @@ final class BibleStore {
         return out
     }
 
+    /// English glosses for every word of a chapter, grouped by verse.
+    func chapterGlosses(book: Int, chapter: Int) -> [Int: [String]] {
+        let rows = db.rows("""
+            SELECT verse, gloss FROM interlinear
+            WHERE book=? AND chapter=? ORDER BY verse, seq
+            """, [book, chapter])
+        var out: [Int: [String]] = [:]
+        for row in rows {
+            guard let gloss = row["gloss"] as? String, !gloss.isEmpty else { continue }
+            let verse = row["verse"] as? Int ?? 0
+            out[verse, default: []].append(gloss)
+        }
+        return out
+    }
+
     func occurrenceCount(strongs: String) -> Int {
         db.scalarInt("SELECT COUNT(*) FROM occurrences WHERE strongs=?", [strongs])
     }

@@ -104,6 +104,7 @@ fun BookmarkButton(vm: AppViewModel, verse: Int) {
 fun StrongsDetail(
     vm: AppViewModel,
     entry: StrongsEntry,
+    parsing: String? = null,
     onOpenVerse: (Int, Int, Int) -> Unit
 ) {
     val c = Emmaus.colors
@@ -157,6 +158,18 @@ fun StrongsDetail(
                 SectionLabel("Morphology")
                 Spacer(Modifier.width(8.dp))
                 EmmausPill(entry.morph)
+            }
+        }
+        if (!parsing.isNullOrBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                SectionLabel("In this verse")
+                Text(
+                    parsing,
+                    color = c.ink.copy(alpha = 0.9f),
+                    fontSize = 12.5.sp,
+                    fontFamily = FontFamily.Serif,
+                    lineHeight = 18.sp
+                )
             }
         }
         val family = remember(entry.id) { vm.bible.strongsFamily(entry.id).filter { it.id != entry.id } }
