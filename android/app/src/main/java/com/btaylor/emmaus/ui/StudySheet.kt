@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -66,6 +68,7 @@ import com.btaylor.emmaus.data.CommentaryEntry
 import com.btaylor.emmaus.data.CrossRef
 import com.btaylor.emmaus.data.InterlinearWord
 import com.btaylor.emmaus.data.StrongsEntry
+import com.btaylor.emmaus.data.TrailLocation
 import com.btaylor.emmaus.data.refLabel
 import androidx.compose.runtime.CompositionLocalProvider
 
@@ -163,6 +166,8 @@ private fun StudyTab(vm: AppViewModel, verse: Int, context: android.content.Cont
         Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        TrailSection(vm)
+
         if (vm.crossRefs.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -172,6 +177,7 @@ private fun StudyTab(vm: AppViewModel, verse: Int, context: android.content.Cont
                 }
                 vm.crossRefs.take(18).forEach { ref ->
                     CrossRefRow(vm, ref) {
+                        vm.follow(ref.toBook, ref.toChapter, ref.toVerseStart)
                         vm.open(ref.toBook, ref.toChapter, ref.toVerseStart)
                         vm.sheetOpen = false
                     }
@@ -243,6 +249,90 @@ private fun StudyTab(vm: AppViewModel, verse: Int, context: android.content.Cont
             )
         }
         Spacer(Modifier.height(30.dp))
+    }
+}
+
+/** The path of passages followed from this one, kept for the session. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TrailSection(vm: AppViewModel) {
+    val c = Emmaus.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(c.surfaceAlt.copy(alpha = 0.55f))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("Trail")
+            Spacer(Modifier.weight(1f))
+            if (vm.trail.isNotEmpty()) {
+                Text(
+                    "Save to note",
+                    color = c.accent,
+                    fontSize = 10.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { vm.saveTrailToNotes() }
+                        .padding(horizontal = 5.dp, vertical = 5.dp)
+                )
+                Text(
+                    "Clear",
+                    color = c.muted,
+                    fontSize = 10.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { vm.clearTrail() }
+                        .padding(horizontal = 5.dp, vertical = 5.dp)
+                )
+            }
+        }
+        if (vm.trail.isEmpty()) {
+            Text(
+                "Start a trail from this verse",
+                color = c.accent,
+                fontSize = 10.5.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { vm.addCurrentToTrail() }
+                    .padding(vertical = 5.dp)
+            )
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                vm.trail.forEachIndexed { index, location ->
+                    TrailChip(vm, index + 1, location)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrailChip(vm: AppViewModel, number: Int, location: TrailLocation) {
+    val c = Emmaus.colors
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(c.surface)
+            .clickable {
+                vm.open(location.book, location.chapter, location.verse)
+                vm.sheetOpen = false
+            }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("$number", color = c.accent, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(4.dp))
+        Text(
+            refLabel(vm.bible.book(location.book), location.chapter, location.verse ?: 1),
+            color = c.ink.copy(alpha = 0.9f),
+            fontSize = 10.sp
+        )
     }
 }
 

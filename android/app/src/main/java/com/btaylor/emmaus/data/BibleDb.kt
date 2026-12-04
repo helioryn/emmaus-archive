@@ -377,6 +377,32 @@ class BibleDb(private val context: Context) {
         return out
     }
 
+    /** Commentary entries whose body mentions [query], for the one search box. */
+    fun searchCommentary(query: String, limit: Int = 12): List<CommentaryEntry> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val out = mutableListOf<CommentaryEntry>()
+        db.rawQuery(
+            """
+            SELECT work,book,chapter,verse_start,verse_end,body FROM commentaries
+            WHERE body LIKE ? ORDER BY book,chapter,verse_start LIMIT ?
+            """.trimIndent(),
+            arrayOf("%$trimmed%", limit.toString())
+        ).use { c ->
+            while (c.moveToNext()) {
+                out += CommentaryEntry(
+                    work = c.getString(0),
+                    book = c.getInt(1),
+                    chapter = c.getInt(2),
+                    verseStart = c.getInt(3),
+                    verseEnd = c.getInt(4),
+                    body = c.getString(5) ?: ""
+                )
+            }
+        }
+        return out
+    }
+
     fun interlinear(book: Int, chapter: Int, verse: Int): List<InterlinearWord> {
         val out = mutableListOf<InterlinearWord>()
         db.rawQuery(
@@ -393,6 +419,22 @@ class BibleDb(private val context: Context) {
                     strongs = c.getString(5) ?: "",
                     morph = c.getString(6) ?: ""
                 )
+            }
+        }
+        return out
+    }
+
+    /** English glosses for every word of a chapter, grouped by verse. */
+    fun chapterGlosses(book: Int, chapter: Int): Map<Int, List<String>> {
+        val out = mutableMapOf<Int, MutableList<String>>()
+        db.rawQuery(
+            "SELECT verse, gloss FROM interlinear WHERE book=? AND chapter=? ORDER BY verse, seq",
+            arrayOf(book.toString(), chapter.toString())
+        ).use { c ->
+            while (c.moveToNext()) {
+                val gloss = c.getString(1) ?: continue
+                if (gloss.isEmpty()) continue
+                out.getOrPut(c.getInt(0)) { mutableListOf() } += gloss
             }
         }
         return out

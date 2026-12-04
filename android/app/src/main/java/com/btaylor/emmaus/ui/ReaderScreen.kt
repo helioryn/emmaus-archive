@@ -138,7 +138,8 @@ fun ReaderScreen(vm: AppViewModel, listState: LazyListState) {
                                 val id = run.strongs.firstOrNull()
                                 if (id == null) vm.lookupWord(run.text) else vm.selectWord(verse.number, id)
                             },
-                            parallel = vm.parallelVerses[verse.number]
+                            parallel = vm.parallelVerses[verse.number],
+                            glosses = vm.chapterGlosses[verse.number].orEmpty()
                         )
                     }
                     item(key = "footer") { ChapterFooter(vm) }
@@ -309,7 +310,8 @@ private fun VerseRow(
     speaking: Boolean,
     onSelect: () -> Unit,
     onWord: (WordRun) -> Unit,
-    parallel: String? = null
+    parallel: String? = null,
+    glosses: List<String> = emptyList()
 ) {
     val c = Emmaus.colors
     val background = when {
@@ -365,24 +367,36 @@ private fun VerseRow(
             }
             .padding(horizontal = 11.dp, vertical = 7.dp)
 
-        when {
-            !showParallel -> Words(container)
-            wide -> Row(container, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Words(Modifier.weight(1f))
-                Text(
-                    parallel.orEmpty(),
-                    color = c.muted,
-                    style = parallelStyle,
-                    modifier = Modifier.weight(1f)
-                )
+        Column(container) {
+            when {
+                !showParallel -> Words(Modifier.fillMaxWidth())
+                wide -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Words(Modifier.weight(1f))
+                    Text(
+                        parallel.orEmpty(),
+                        color = c.muted,
+                        style = parallelStyle,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                else -> {
+                    Words(Modifier.fillMaxWidth())
+                    Text(
+                        parallel.orEmpty(),
+                        color = c.muted,
+                        style = parallelStyle,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
-            else -> Column(container) {
-                Words(Modifier.fillMaxWidth())
+            if (glosses.isNotEmpty()) {
                 Text(
-                    parallel.orEmpty(),
+                    glosses.joinToString(" · "),
                     color = c.muted,
-                    style = parallelStyle,
-                    modifier = Modifier.padding(top = 4.dp)
+                    fontFamily = ReadingFont,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    modifier = Modifier.padding(start = 13.dp, top = 3.dp, bottom = 2.dp)
                 )
             }
         }

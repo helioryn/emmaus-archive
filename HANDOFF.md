@@ -2,14 +2,15 @@
 
 **Date:** 4 December 2026
 **Repository:** https://github.com/helioryn/emmaus
-**Working branch:** `feature/study-depth` (`39ebf82`, pushed) — **contains the sermon
-work too** (`feature/sermons`, `0e077fc`, is its ancestor)
+**Working branch:** `feature/study-depth` (`7016458`, not yet pushed) — **contains
+the sermon work too** (`feature/sermons`, `0e077fc`, is its ancestor)
 **Main:** `25dea0a` (1.6.9, green) · **Installed on this Mac:** `/Applications/Emmaus.app`
 1.7.6 (build 27), ad-hoc signed, from `feature/study-depth`
 **DMGs:** `dist/Emmaus-1.7.6.dmg` (latest), earlier 1.7.4/1.7.5 beside it
 
 This replaces the older handoff. It describes two unreleased branches on top of
-main: the sermon desk and the study-depth work, plus the first Android slice.
+main: the sermon desk and the study-depth work, plus the Android parity slices
+(parsing, plans, trails, gloss reader, one search box).
 **Nothing from these branches is in `main` yet.**
 
 ---
@@ -76,7 +77,7 @@ A local sermon desk, reachable from **Library → Sermons** and Home.
 - **One search box:** verses (8 shown, Show all), your notes, commentary and
   dictionary in one result view (`BibleStore.searchCommentary`, `SearchView`).
 
-### Android (first slice, by a subagent, unverified on a device)
+### Android (parity slices, verified on the emulator)
 
 - `data/Morphology.kt` — pure Kotlin Greek/Hebrew parsing, 16 JVM tests.
 - Word tab shows the selected word's parsing in this verse.
@@ -84,9 +85,19 @@ A local sermon desk, reachable from **Library → Sermons** and Home.
   reference.
 - **Build a plan**: scope + days, persisted as `customPlan.*`, appears as
   "Your plan", custom progress; reminders resolve it.
+- **Trails**: following a cross reference records the path; numbered chips in
+  the Study tab, **Save to note**, Clear (`data/Trail.kt` + tests,
+  `StudySheet.TrailSection`). Session-only, matching the Mac.
+- **Gloss reader**: Settings → Reading → *Interlinear glosses* shows a
+  word-by-word gloss under each verse (`BibleDb.chapterGlosses`,
+  `ReaderScreen.VerseRow`).
+- **One search box**: verses, your own notes, commentary and dictionary in one
+  result view (`UserStore.notesMatching`, `BibleDb.searchCommentary`,
+  `SearchScreen.InlineHit`). Tapping a note opens its Notes tab; a dictionary
+  hit opens the full entry.
 
-**Not yet ported to Android:** sermons (large), trails, morphology search screen,
-gloss reader, note tags/backlinks, the unified search box.
+**Not yet ported to Android:** sermons (large), the parsing-search screen, note
+tags/backlinks.
 
 ---
 
@@ -95,19 +106,25 @@ gloss reader, note tags/backlinks, the unified search box.
 Run on this machine after the last change:
 
 - **114 Swift tests** (Xcode 27.2), 0 failures.
-- **81 Android JVM tests** (includes 16 morphology, 11 plan), 0 failures;
-  `:app:assembleDebug` succeeds.
+- **92 Android JVM tests** (includes 16 morphology, 11 plan, 6 trail, 5 note
+  search), 0 failures; `:app:assembleDebug` succeeds and `:app:lintDebug` is
+  clean.
 - Snapshots checked: sermon editor (Study/Shape/Proclamation groups, growing
   fields), the composed Study panel with word chips/commentary/translations,
   the unified search result sections.
-- Android on the emulator: created a plan through **Build a plan** — "Your plan"
-  appears first, active, Day 1 Genes 1–14 — and the Notebook search field is
-  present. (The plan list keeps its scroll position; scroll to the top to see it.)
+- Android on the emulator (screenshots checked): created a plan through
+  **Build a plan** — "Your plan" appears first, active, Day 1 Genes 1–14; the
+  Notebook search field is present; trails start from a verse, append when a
+  cross reference is followed, navigate from the chips, save into the note
+  (`Trail` + bullets) and clear; **Interlinear glosses** puts the John 1
+  word-by-word gloss under each verse; one search for "Trail" returns
+  Verses / Your notes / Commentary / Dictionary sections, and "beginning"
+  fills all four.
 - **Not verified:** Android parsing in the Word tab on a tagged translation;
-  Android trails/gloss reader/tags/unified search are not built; macOS
-  tags/backlinks/gloss-reader and the parsing-search sheet by hand; instrumented
-  Android tests were last green (16) before these changes and were not rerun;
-  share menus/PDF typography as before.
+  note tags/backlinks and the parsing-search screen are not built on Android;
+  macOS tags/backlinks/gloss-reader and the parsing-search sheet by hand;
+  instrumented Android tests were last green (16) before these changes and
+  were not rerun; share menus/PDF typography as before.
 
 ---
 
@@ -166,9 +183,9 @@ Snapshot hooks (dev only): `SELAH_SNAPSHOT_SECTION`, `_BOOK`, `_CHAPTER`,
 
 1. **Android parity (largest).** Port, using the macOS branch as the reference:
    sermons (model, templates, editor, storage in a JSON file or new table,
-   Markdown export), trails, parsing-search screen, gloss reader, note
-   tags/backlinks, unified search sections in `SearchScreen`. Verify on the
-   emulator with screenshots, not just a build.
+   Markdown export), the parsing-search screen, note tags/backlinks. Trails,
+   the gloss reader and the unified search box are already ported and checked on
+   the emulator. Verify everything with screenshots, not just a build.
 2. **Passage-range notes** (macOS then Android): notes attached to a range, not a
    single verse; a `range_notes` table and a Notebook entry.
 3. **Merge and release.** `feature/sermons` is an ancestor of

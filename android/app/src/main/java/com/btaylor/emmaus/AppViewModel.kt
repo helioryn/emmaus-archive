@@ -36,6 +36,8 @@ import com.btaylor.emmaus.data.SearchScope
 import com.btaylor.emmaus.data.StrongsEntry
 import com.btaylor.emmaus.data.Translation
 import com.btaylor.emmaus.data.Token
+import com.btaylor.emmaus.data.Trail
+import com.btaylor.emmaus.data.TrailLocation
 import com.btaylor.emmaus.data.UserStore
 import com.btaylor.emmaus.data.Verse
 import com.btaylor.emmaus.data.refLabel
@@ -155,6 +157,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var searchQuery by mutableStateOf("")
     var searchScope by mutableStateOf(SearchScope.All)
     var searchResults by mutableStateOf<List<SearchHit>>(emptyList())
+    /** The same query across the pastor's own notes, commentary and the dictionary. */
+    var noteHits by mutableStateOf<List<BookNote>>(emptyList())
+        private set
+    var commentaryHits by mutableStateOf<List<CommentaryEntry>>(emptyList())
+        private set
+    var dictionaryHits by mutableStateOf<List<DictionaryEntry>>(emptyList())
+        private set
     /** Set when the last search failed. Distinct from "no results". */
     var searchError by mutableStateOf<String?>(null)
         private set
@@ -171,6 +180,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var fontSize by mutableStateOf(user.intSetting("fontSize", 19))
     var showStrongs by mutableStateOf(user.boolSetting("showStrongs", true))
     var redLetter by mutableStateOf(user.boolSetting("redLetter", true))
+
+    /** English gloss for every word, under each verse in the reader. */
+    var glossReader by mutableStateOf(user.boolSetting("glossReader", false))
+        private set
+    var chapterGlosses by mutableStateOf<Map<Int, List<String>>>(emptyMap())
+        private set
+
+    fun updateGlossReader(on: Boolean) {
+        glossReader = on
+        user.setSetting("glossReader", on)
+        refreshGlosses()
+    }
+
+    private fun refreshGlosses() {
+        val data = if (glossReader) chapterData else null
+        if (data == null) {
+            chapterGlosses = emptyMap()
+            return
+        }
+        val book = data.book
+        val chapter = data.chapter
+        viewModelScope.launch {
+            val glosses = withContext(Dispatchers.IO) {
+                runCatching { bible.chapterGlosses(book, chapter) }.getOrDefault(emptyMap())
+            }
+            val current = chapterData
+            if (current?.book == book && current.chapter == chapter) chapterGlosses = glosses
+        }
+    }
 
     var toast by mutableStateOf<String?>(null)
 
@@ -468,6 +506,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             apiCopyright = outcome.copyright
             loading = false
             refreshParallel()
+            refreshGlosses()
             if (outcome.data == null) {
                 error = outcome.error ?: "This chapter is not available in ${activeTranslation.short}."
             }
@@ -879,6 +918,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return works.firstOrNull() ?: "tyndale"
     }
 
+    // Trails
+
+    /** The chain of passages followed out of the one being studied, newest last. */
+    var trail by mutableStateOf<List<TrailLocation>>(emptyList())
+        private set
+
+    fun addCurrentToTrail() {
+        val verse = selectedVerse ?: return
+        follow(bookId, chapter, verse)
+    }
+
+    fun follow(book: Int, chapter: Int, verse: Int?) {
+        trail = Trail.add(trail, TrailLocation(book, chapter, verse))
+    }
+
+    fun clearTrail() {
+        trail = emptyList()
+    }
+
+    /** Appends the trail to this verse's note, so the path survives the session. */
+    fun saveTrailToNotes() {
+        if (trail.isEmpty()) return
+        val verse = selectedVerse ?: 1
+        val existing = user.note(bookId, chapter, verse) ?: ""
+        user.saveNote(
+            bookId, chapter, verse,
+            Trail.noteBody(existing, trail) { location ->
+                refLabel(bible.book(location.book), location.chapter, location.verse ?: 1)
+            }
+        )
+        toast = "Trail saved to this verse's note"
+    }
+
     // Search
 
     fun runSearch() {
@@ -887,6 +959,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         searchError = null
         if (q.isEmpty()) {
             searchResults = emptyList()
+            noteHits = emptyList()
+            commentaryHits = emptyList()
+            dictionaryHits = emptyList()
             hasSearched = false
             searching = false
             return
@@ -909,17 +984,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         searching = true
         hasSearched = true
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { bible.search(q, translation, scope) }
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    SearchOutcome(
+                        hits = bible.search(q, translation, scope),
+                        notes = user.notesMatching(q),
+                        commentary = bible.searchCommentary(q),
+                        dictionary = bible.dictionarySearch(q, limit = 8)
+                    )
+                }
             }
             if (generation != searchGeneration) return@launch
-            searchResults = result.getOrDefault(emptyList())
-            searchError = result.exceptionOrNull()?.let {
+            val found = outcome.getOrNull()
+            searchResults = found?.hits ?: emptyList()
+            noteHits = found?.notes ?: emptyList()
+            commentaryHits = found?.commentary ?: emptyList()
+            dictionaryHits = found?.dictionary ?: emptyList()
+            searchError = outcome.exceptionOrNull()?.let {
                 it.message?.takeIf { m -> m.isNotBlank() } ?: "The library could not be searched."
             }
             searching = false
         }
     }
+
+    private data class SearchOutcome(
+        val hits: List<SearchHit>,
+        val notes: List<BookNote>,
+        val commentary: List<CommentaryEntry>,
+        val dictionary: List<DictionaryEntry>
+    )
 
     // Word study
 

@@ -81,7 +81,9 @@ fun SearchScreen(vm: AppViewModel) {
                 Text("Searching ${vm.activeTranslation.short}", color = c.muted, fontSize = 9.5.sp)
                 Spacer(Modifier.weight(1f))
                 if (vm.hasSearched) {
-                    Text("${vm.searchResults.size} results", color = c.muted, fontSize = 9.5.sp)
+                    val total = vm.searchResults.size + vm.noteHits.size +
+                        vm.commentaryHits.size + vm.dictionaryHits.size
+                    Text("$total results", color = c.muted, fontSize = 9.5.sp)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -126,23 +128,77 @@ fun SearchScreen(vm: AppViewModel) {
                     }
                 }
             }
-            vm.hasSearched && vm.searchResults.isEmpty() -> Box(
+            vm.hasSearched && vm.searchResults.isEmpty() &&
+                vm.noteHits.isEmpty() && vm.commentaryHits.isEmpty() &&
+                vm.dictionaryHits.isEmpty() -> Box(
                 Modifier.fillMaxSize().padding(30.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No verses found", color = c.ink, fontFamily = ReadingFont, fontSize = 20.sp)
+                    Text("Nothing found", color = c.ink, fontFamily = ReadingFont, fontSize = 20.sp)
                     Text("Try fewer words or a different translation.", color = c.muted, fontSize = 11.sp)
                 }
             }
-            vm.searchResults.isNotEmpty() -> LazyColumn(
+            vm.hasSearched -> LazyColumn(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                items(vm.searchResults, key = { "${it.book}-${it.chapter}-${it.verse}" }) { hit ->
-                    SearchResultRow(vm, hit) {
-                        vm.open(hit.book, hit.chapter, hit.verse)
-                        vm.screen = Screen.READ
+                if (vm.searchResults.isNotEmpty()) {
+                    item(key = "verses-heading") {
+                        SectionHeading("Verses · ${vm.searchResults.size}")
+                    }
+                    items(vm.searchResults, key = { "v-${it.book}-${it.chapter}-${it.verse}" }) { hit ->
+                        SearchResultRow(vm, hit) {
+                            vm.open(hit.book, hit.chapter, hit.verse)
+                            vm.screen = Screen.READ
+                        }
+                    }
+                }
+                if (vm.noteHits.isNotEmpty()) {
+                    item(key = "notes-heading") { SectionHeading("Your notes · ${vm.noteHits.size}") }
+                    items(vm.noteHits, key = { "n-${it.book}-${it.chapter}-${it.verse}" }) { note ->
+                        InlineHit(
+                            title = refLabel(vm.bible.book(note.book), note.chapter, note.verse),
+                            detail = note.body,
+                            onClick = {
+                                vm.openNote(note.book, note.chapter, note.verse)
+                                vm.screen = Screen.READ
+                            }
+                        )
+                    }
+                }
+                if (vm.commentaryHits.isNotEmpty()) {
+                    item(key = "commentary-heading") {
+                        SectionHeading("Commentary · ${vm.commentaryHits.size}")
+                    }
+                    items(
+                        vm.commentaryHits,
+                        key = { "c-${it.work}-${it.book}-${it.chapter}-${it.verseStart}" }
+                    ) { entry ->
+                        InlineHit(
+                            title = "${entry.work} · " +
+                                refLabel(vm.bible.book(entry.book), entry.chapter, entry.verseStart),
+                            detail = entry.body,
+                            onClick = {
+                                vm.open(entry.book, entry.chapter, entry.verseStart)
+                                vm.screen = Screen.READ
+                            }
+                        )
+                    }
+                }
+                if (vm.dictionaryHits.isNotEmpty()) {
+                    item(key = "dictionary-heading") {
+                        SectionHeading("Dictionary · ${vm.dictionaryHits.size}")
+                    }
+                    items(
+                        vm.dictionaryHits,
+                        key = { "d-${it.id}" }
+                    ) { entry ->
+                        InlineHit(
+                            title = "${entry.headword} · ${entry.source}",
+                            detail = entry.body,
+                            onClick = { vm.dictionaryDetail = entry }
+                        )
                     }
                 }
             }
@@ -178,6 +234,43 @@ private fun SearchTips(vm: AppViewModel) {
             color = c.muted,
             fontSize = 10.sp,
             lineHeight = 15.sp
+        )
+    }
+}
+
+@Composable
+private fun SectionHeading(text: String) {
+    Column(Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp)) {
+        SectionLabel(text)
+    }
+}
+
+/** A note, commentary excerpt or dictionary entry in the one search result list. */
+@Composable
+private fun InlineHit(title: String, detail: String, onClick: () -> Unit) {
+    val c = Emmaus.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .background(c.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp)
+    ) {
+        Text(
+            title,
+            color = c.accent,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            detail,
+            color = c.ink.copy(alpha = 0.9f),
+            fontSize = 12.sp,
+            fontFamily = ReadingFont,
+            lineHeight = 17.sp,
+            maxLines = 3
         )
     }
 }

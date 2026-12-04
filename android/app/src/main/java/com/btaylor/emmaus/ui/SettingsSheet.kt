@@ -175,6 +175,21 @@ fun SettingsSheet(vm: AppViewModel) {
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Interlinear glosses", color = c.ink, fontSize = 13.sp)
+                    Text(
+                        "A word-by-word gloss under each verse",
+                        color = c.muted,
+                        fontSize = 9.5.sp
+                    )
+                }
+                Switch(
+                    checked = vm.glossReader,
+                    onCheckedChange = { vm.updateGlossReader(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = c.accent)
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Parallel translation", color = c.ink, fontSize = 13.sp)
                 Spacer(Modifier.weight(1f))
                 var pickerOpen by remember { mutableStateOf(false) }

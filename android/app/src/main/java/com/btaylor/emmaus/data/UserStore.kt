@@ -267,6 +267,10 @@ class UserStore(private val file: File) {
 
     fun notesInBook(book: Int): List<BookNote> = notesInBookAll().filter { it.book == book }
 
+    /** Notes whose text contains [query], most recently edited first. */
+    fun notesMatching(query: String, limit: Int = 12): List<BookNote> =
+        NoteSearch.matching(notesInBookAll(), query, limit)
+
     fun recentNotes(limit: Int = 6): List<BookNote> = notesInBookAll().take(limit)
 
     private fun notesInBookAll(): List<BookNote> {
