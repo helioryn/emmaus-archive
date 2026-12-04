@@ -83,6 +83,17 @@ fun WordStudyScreen(vm: AppViewModel) {
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
+                Text(
+                    "Parsing…",
+                    color = c.accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(c.accent.copy(alpha = 0.14f))
+                        .clickable { vm.openMorphSearch() }
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                )
             }
         }
 

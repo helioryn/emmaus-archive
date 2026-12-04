@@ -317,4 +317,58 @@ object Morphology {
         'd' -> "determined"
         else -> null
     }
+
+    // ---- Morphology search (Greek, from the occurrences table) -------------
+
+    /** How many occurrences one parsing search shows at most. */
+    const val SEARCH_LIMIT = 200
+
+    /**
+     * A Greek tense/voice/mood filter. Occurrence codes look like
+     * "V-PAI-3S" (tense, voice, mood), so a blank field is a wildcard.
+     */
+    data class GreekFilter(
+        val tense: String = "",
+        val voice: String = "",
+        val mood: String = "",
+        val book: Int? = null
+    ) {
+        val isEmpty: Boolean get() = tense.isEmpty() && voice.isEmpty() && mood.isEmpty()
+
+        fun sqlPattern(): String {
+            val t = tense.ifEmpty { "_" }
+            val v = voice.ifEmpty { "_" }
+            val m = mood.ifEmpty { "_" }
+            return "V-$t$v$m%"
+        }
+    }
+
+    val tenses = listOf(
+        "" to "Any tense",
+        "P" to "Present",
+        "I" to "Imperfect",
+        "F" to "Future",
+        "A" to "Aorist",
+        "X" to "Perfect",
+        "Y" to "Pluperfect"
+    )
+
+    val voices = listOf(
+        "" to "Any voice",
+        "A" to "Active",
+        "M" to "Middle",
+        "P" to "Passive",
+        "E" to "Middle/passive",
+        "D" to "Middle/passive"
+    )
+
+    val moods = listOf(
+        "" to "Any mood",
+        "I" to "Indicative",
+        "D" to "Imperative",
+        "S" to "Subjunctive",
+        "O" to "Optative",
+        "N" to "Infinitive",
+        "P" to "Participle"
+    )
 }

@@ -81,6 +81,7 @@ fun EmmausApp(vm: AppViewModel) {
 
         BackHandler(enabled = vm.settingsOpen) { vm.settingsOpen = false }
         BackHandler(enabled = vm.bookPickerOpen) { vm.bookPickerOpen = false }
+        BackHandler(enabled = vm.morphOpen) { vm.morphOpen = false }
         BackHandler(enabled = vm.sheetOpen) { vm.sheetOpen = false }
         BackHandler(
             enabled = vm.overviewOpen && !vm.sheetOpen && !vm.bookPickerOpen && !vm.settingsOpen
@@ -159,6 +160,12 @@ fun EmmausApp(vm: AppViewModel) {
             vm.settingsOpen -> SettingsSheet(vm)
             vm.bookPickerOpen -> BookPickerSheet(vm)
             vm.sheetOpen && !paneOpen -> StudySheet(vm)
+        }
+
+        if (vm.morphOpen) {
+            Surface(Modifier.fillMaxSize(), color = c.background) {
+                MorphSearchScreen(vm)
+            }
         }
 
         if (vm.availableUpdate != null) UpdateDialog(vm)

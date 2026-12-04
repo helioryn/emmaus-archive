@@ -521,6 +521,39 @@ class BibleDb(private val context: Context) {
         return 0
     }
 
+    /**
+     * Every occurrence matching a parsing pattern ("V-A__%"), optionally within
+     * one book, de-duplicated by verse and code.
+     */
+    fun morphologicalOccurrences(pattern: String, book: Int?, limit: Int = 200): List<Occurrence> {
+        val out = mutableListOf<Occurrence>()
+        val seen = mutableSetOf<String>()
+        val sql = if (book != null) {
+            "SELECT book,chapter,verse,form,morph FROM occurrences WHERE morph LIKE ? AND book=? ORDER BY book,chapter,verse LIMIT ?"
+        } else {
+            "SELECT book,chapter,verse,form,morph FROM occurrences WHERE morph LIKE ? ORDER BY book,chapter,verse LIMIT ?"
+        }
+        val args = if (book != null) {
+            arrayOf(pattern, book.toString(), (limit * 3).toString())
+        } else {
+            arrayOf(pattern, (limit * 3).toString())
+        }
+        db.rawQuery(sql, args).use { c ->
+            while (c.moveToNext() && out.size < limit) {
+                val occurrence = Occurrence(
+                    book = c.getInt(0),
+                    chapter = c.getInt(1),
+                    verse = c.getInt(2),
+                    form = c.getString(3) ?: "",
+                    morph = c.getString(4) ?: ""
+                )
+                val key = "${occurrence.book}-${occurrence.chapter}-${occurrence.verse}-${occurrence.morph}"
+                if (seen.add(key)) out += occurrence
+            }
+        }
+        return out
+    }
+
     /** The "Function=Verb; Tense=Aorist; ..." gloss for a Greek or Hebrew morph code. */
     fun morphExpansion(code: String): String? {
         val clean = code.trim()

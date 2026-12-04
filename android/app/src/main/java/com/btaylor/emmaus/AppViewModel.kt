@@ -21,6 +21,7 @@ import com.btaylor.emmaus.data.CrossRef
 import com.btaylor.emmaus.data.DailyVerse
 import com.btaylor.emmaus.data.InterlinearWord
 import com.btaylor.emmaus.data.Morphology
+import com.btaylor.emmaus.data.Occurrence
 import com.btaylor.emmaus.data.PackCatalog
 import com.btaylor.emmaus.data.PlanDay
 import com.btaylor.emmaus.data.PlanDefinition
@@ -1013,6 +1014,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val commentary: List<CommentaryEntry>,
         val dictionary: List<DictionaryEntry>
     )
+
+    // Parsing search
+
+    var morphOpen by mutableStateOf(false)
+    var morphResults by mutableStateOf<List<Occurrence>>(emptyList())
+        private set
+    var morphSearched by mutableStateOf(false)
+        private set
+    var morphSearching by mutableStateOf(false)
+        private set
+
+    /** Opens the sheet and runs the unfiltered query the first time, like the Mac. */
+    fun openMorphSearch() {
+        morphOpen = true
+        if (!morphSearched) runMorphSearch(Morphology.GreekFilter())
+    }
+
+    fun runMorphSearch(filter: Morphology.GreekFilter) {
+        if (morphSearching) return
+        morphSearching = true
+        viewModelScope.launch {
+            val results = withContext(Dispatchers.IO) {
+                runCatching {
+                    bible.morphologicalOccurrences(
+                        filter.sqlPattern(),
+                        filter.book,
+                        Morphology.SEARCH_LIMIT
+                    )
+                }.getOrDefault(emptyList())
+            }
+            morphResults = results
+            morphSearched = true
+            morphSearching = false
+        }
+    }
 
     // Word study
 

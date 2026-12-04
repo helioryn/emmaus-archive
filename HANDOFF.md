@@ -2,9 +2,8 @@
 
 **Date:** 4 December 2026
 **Repository:** https://github.com/helioryn/emmaus
-**Working branch:** `feature/study-depth` (Android parity commit `32bac31`,
-pushed) — **contains the sermon work too** (`feature/sermons`, `0e077fc`, is
-its ancestor)
+**Working branch:** `feature/study-depth` (pushed) — **contains the sermon work
+too** (`feature/sermons`, `0e077fc`, is its ancestor)
 **Main:** `25dea0a` (1.6.9, green) · **Installed on this Mac:** `/Applications/Emmaus.app`
 1.7.6 (build 27), ad-hoc signed, from `feature/study-depth`
 **DMGs:** `dist/Emmaus-1.7.6.dmg` (latest), earlier 1.7.4/1.7.5 beside it
@@ -96,9 +95,13 @@ A local sermon desk, reachable from **Library → Sermons** and Home.
   result view (`UserStore.notesMatching`, `BibleDb.searchCommentary`,
   `SearchScreen.InlineHit`). Tapping a note opens its Notes tab; a dictionary
   hit opens the full entry.
+- **Parsing search**: Word study → **Parsing…** picks tense, voice, mood, whole
+  Bible or the current book, and queries the `occurrences` table
+  (`Morphology.GreekFilter`, `BibleDb.morphologicalOccurrences`,
+  `MorphSearchScreen`). Results show the reference, plain-English parsing and
+  the form; tapping one opens the verse.
 
-**Not yet ported to Android:** sermons (large), the parsing-search screen, note
-tags/backlinks.
+**Not yet ported to Android:** sermons (large), note tags/backlinks.
 
 ---
 
@@ -107,9 +110,9 @@ tags/backlinks.
 Run on this machine after the last change:
 
 - **114 Swift tests** (Xcode 27.2), 0 failures.
-- **92 Android JVM tests** (includes 16 morphology, 11 plan, 6 trail, 5 note
-  search), 0 failures; `:app:assembleDebug` succeeds and `:app:lintDebug` is
-  clean.
+- **98 Android JVM tests** (includes 16 morphology, 6 parsing filter, 11 plan,
+  6 trail, 5 note search), 0 failures; `:app:assembleDebug` succeeds and
+  `:app:lintDebug` is clean.
 - Snapshots checked: sermon editor (Study/Shape/Proclamation groups, growing
   fields), the composed Study panel with word chips/commentary/translations,
   the unified search result sections.
@@ -120,12 +123,13 @@ Run on this machine after the last change:
   (`Trail` + bullets) and clear; **Interlinear glosses** puts the John 1
   word-by-word gloss under each verse; one search for "Trail" returns
   Verses / Your notes / Commentary / Dictionary sections, and "beginning"
-  fills all four.
+  fills all four; parsing search with Aorist + Passive + Participle + "Only
+  John" returns the 3 occurrences in John and opens John 5:13 on the verse.
 - **Not verified:** Android parsing in the Word tab on a tagged translation;
-  note tags/backlinks and the parsing-search screen are not built on Android;
-  macOS tags/backlinks/gloss-reader and the parsing-search sheet by hand;
-  instrumented Android tests were last green (16) before these changes and
-  were not rerun; share menus/PDF typography as before.
+  note tags/backlinks are not built on Android; macOS tags/backlinks/gloss-reader
+  and the parsing-search sheet by hand; instrumented Android tests were last
+  green (16) before these changes and were not rerun; share menus/PDF typography
+  as before.
 
 ---
 
@@ -184,9 +188,10 @@ Snapshot hooks (dev only): `SELAH_SNAPSHOT_SECTION`, `_BOOK`, `_CHAPTER`,
 
 1. **Android parity (largest).** Port, using the macOS branch as the reference:
    sermons (model, templates, editor, storage in a JSON file or new table,
-   Markdown export), the parsing-search screen, note tags/backlinks. Trails,
-   the gloss reader and the unified search box are already ported and checked on
-   the emulator. Verify everything with screenshots, not just a build.
+   Markdown export) and note tags/backlinks. Trails, the gloss reader, the
+   unified search box and the parsing-search screen are already ported and
+   checked on the emulator. Verify everything with screenshots, not just a
+   build.
 2. **Passage-range notes** (macOS then Android): notes attached to a range, not a
    single verse; a `range_notes` table and a Notebook entry.
 3. **Merge and release.** `feature/sermons` is an ancestor of
