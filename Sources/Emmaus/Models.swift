@@ -126,6 +126,39 @@ struct InterlinearWord: Identifiable, Hashable {
     var isHebrew: Bool { lang == "he" }
 }
 
+struct SermonPoint: Identifiable, Hashable, Codable {
+    var id: String = UUID().uuidString
+    var heading: String = ""
+    var reference: String = ""
+    var notes: String = ""
+}
+
+/// A sermon in progress. Everything is local; nothing is generated for the pastor.
+struct Sermon: Identifiable, Hashable, Codable {
+    var id: String = UUID().uuidString
+    var title: String = ""
+    var series: String = ""
+    var dateISO: String = ""
+    var template: String = SermonTemplate.expository.rawValue
+    var reference: String = ""
+    var bigIdea: String = ""
+    var introduction: String = ""
+    var points: [SermonPoint] = []
+    var illustration: String = ""
+    var application: String = ""
+    var conclusion: String = ""
+    var prayer: String = ""
+    var notes: String = ""
+    var status: String = "draft"
+    var updated: Double = 0
+
+    var isEmpty: Bool {
+        title.trimmingCharacters(in: .whitespaces).isEmpty &&
+        bigIdea.trimmingCharacters(in: .whitespaces).isEmpty &&
+        points.allSatisfy { $0.heading.isEmpty && $0.notes.isEmpty }
+    }
+}
+
 struct DictionaryEntry: Identifiable, Hashable {
     var id: Int
     var source: String

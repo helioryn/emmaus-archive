@@ -257,6 +257,7 @@ struct RootView: View {
                         if app.showBookOverview { BookOverviewView() } else { ReaderView() }
                     case .search: SearchView()
                     case .library: LibraryView()
+                    case .sermons: SermonsView()
                     case .wordStudy: WordStudyView()
                     case .dictionary: DictionaryView()
                     case .topics: TopicsView()

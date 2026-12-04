@@ -52,6 +52,7 @@ final class UserStore: ObservableObject {
     @Published private(set) var completedDays: Set<String> = []
     @Published private(set) var activityDays: Set<String> = []
     @Published private(set) var recentReadings: [Location] = []
+    @Published private(set) var sermons: [Sermon] = []
 
     init(path: URL? = nil) {
         if let path {
@@ -67,6 +68,7 @@ final class UserStore: ObservableObject {
         lastError = problem
         createSchema()
         loadAll()
+        reloadSermons()
         purgeOldCloudCache()
     }
 
@@ -122,6 +124,10 @@ final class UserStore: ObservableObject {
             translation TEXT, book INT, chapter INT, verse INT, text TEXT, fetched REAL,
             PRIMARY KEY(translation, book, chapter, verse));
         CREATE TABLE IF NOT EXISTS search_history(query TEXT PRIMARY KEY, last_used REAL);
+        CREATE TABLE IF NOT EXISTS sermons(
+            id TEXT PRIMARY KEY, title TEXT, series TEXT, date_iso TEXT, template TEXT,
+            reference TEXT, big_idea TEXT, introduction TEXT, points TEXT, illustration TEXT,
+            application TEXT, conclusion TEXT, prayer TEXT, notes TEXT, status TEXT, updated REAL);
         """)
     }
 
@@ -189,6 +195,54 @@ final class UserStore: ObservableObject {
     func setSetting(_ key: String, _ value: Bool) { setSetting(key, value ? "1" : "0") }
 
     // MARK: - History & activity
+
+    // MARK: - Sermons
+
+    func reloadSermons() {
+        sermons = db.rows("SELECT * FROM sermons ORDER BY updated DESC").compactMap { row in
+            guard let id = row["id"] as? String else { return nil }
+            let points: [SermonPoint]
+            if let json = row["points"] as? String, let data = json.data(using: .utf8) {
+                points = (try? JSONDecoder().decode([SermonPoint].self, from: data)) ?? []
+            } else {
+                points = []
+            }
+            return Sermon(
+                id: id,
+                title: row["title"] as? String ?? "",
+                series: row["series"] as? String ?? "",
+                dateISO: row["date_iso"] as? String ?? "",
+                template: row["template"] as? String ?? SermonTemplate.expository.rawValue,
+                reference: row["reference"] as? String ?? "",
+                bigIdea: row["big_idea"] as? String ?? "",
+                introduction: row["introduction"] as? String ?? "",
+                points: points,
+                illustration: row["illustration"] as? String ?? "",
+                application: row["application"] as? String ?? "",
+                conclusion: row["conclusion"] as? String ?? "",
+                prayer: row["prayer"] as? String ?? "",
+                notes: row["notes"] as? String ?? "",
+                status: row["status"] as? String ?? "draft",
+                updated: row["updated"] as? Double ?? 0
+            )
+        }
+    }
+
+    @discardableResult
+    func saveSermon(_ sermon: Sermon) -> Bool {
+        let points = (try? JSONEncoder().encode(sermon.points)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let sql = "INSERT OR REPLACE INTO sermons(id,title,series,date_iso,template,reference,big_idea,introduction,points,illustration,application,conclusion,prayer,notes,status,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        let ok = persist(sql, [sermon.id, sermon.title, sermon.series, sermon.dateISO, sermon.template,
+                  sermon.reference, sermon.bigIdea, sermon.introduction, points, sermon.illustration,
+                  sermon.application, sermon.conclusion, sermon.prayer, sermon.notes, sermon.status,
+                  Date().timeIntervalSince1970])
+        if ok { reloadSermons() }
+        return ok
+    }
+
+    func deleteSermon(_ id: String) {
+        if persist("DELETE FROM sermons WHERE id=?", [id]) { reloadSermons() }
+    }
 
     func recordHistory(book: Int, chapter: Int) {
         let now = Date().timeIntervalSince1970

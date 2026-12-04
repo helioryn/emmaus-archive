@@ -3,10 +3,10 @@ import SwiftUI
 import AppKit
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case home, read, search, library, wordStudy, dictionary, topics, plans, packs, notebook, settings
+    case home, read, search, library, wordStudy, dictionary, topics, plans, packs, notebook, sermons, settings
 
     /// Destinations reached from the Library hub. The sidebar highlights Library for these.
-    static let libraryTools: [AppSection] = [.wordStudy, .dictionary, .topics, .plans, .packs]
+    static let libraryTools: [AppSection] = [.sermons, .wordStudy, .dictionary, .topics, .plans, .packs]
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .read: return "Read"
         case .search: return "Search"
         case .library: return "Library"
+        case .sermons: return "Sermons"
         case .wordStudy: return "Word Study"
         case .dictionary: return "Dictionary"
         case .topics: return "Topics"
@@ -29,6 +30,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .read: return "book"
         case .search: return "magnifyingglass"
         case .library: return "books.vertical"
+        case .sermons: return "text.book.closed"
         case .wordStudy: return "character.book.closed"
         case .dictionary: return "text.book.closed"
         case .topics: return "list.bullet.rectangle"
