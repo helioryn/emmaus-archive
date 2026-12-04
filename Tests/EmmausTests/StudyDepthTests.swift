@@ -78,4 +78,19 @@ final class StudyDepthTests: XCTestCase {
         XCTAssertEqual(Set(chapters.map { "\($0.book):\($0.chapter)" }).count, expected)
         XCTAssertTrue(plan.days.allSatisfy { !$0.readings.isEmpty })
     }
+
+    // MARK: One search box
+
+    func testCommentarySearchFindsItsQuery() throws {
+        let store = BibleStore(db: try openLibraryDatabase())
+        let hits = store.searchCommentary("love", limit: 5)
+        XCTAssertFalse(hits.isEmpty)
+        XCTAssertTrue(hits.allSatisfy { $0.body.localizedCaseInsensitiveContains("love") })
+        XCTAssertFalse(hits.first?.work.isEmpty ?? true)
+    }
+
+    func testCommentarySearchIgnoresWhitespace() throws {
+        let store = BibleStore(db: try openLibraryDatabase())
+        XCTAssertTrue(store.searchCommentary("   ").isEmpty)
+    }
 }

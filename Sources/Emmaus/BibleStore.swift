@@ -393,6 +393,26 @@ final class BibleStore {
         }
     }
 
+    /// Commentary passages containing the query, for the single search box.
+    func searchCommentary(_ query: String, limit: Int = 12) -> [CommentaryEntry] {
+        let q = "%\(query.trimmingCharacters(in: .whitespacesAndNewlines))%"
+        guard q != "%%" else { return [] }
+        return db.rows("""
+            SELECT work,book,chapter,verse_start,verse_end,body FROM commentaries
+            WHERE body LIKE ? ORDER BY book,chapter,verse_start LIMIT ?
+            """, [q, limit]).map { row in
+            CommentaryEntry(
+                id: "\(row["work"] as? String ?? "")-\(row["book"] as? Int ?? 0)-\(row["chapter"] as? Int ?? 0)-\(row["verse_start"] as? Int ?? 0)",
+                work: row["work"] as? String ?? "",
+                book: row["book"] as? Int ?? 0,
+                chapter: row["chapter"] as? Int ?? 0,
+                verseStart: row["verse_start"] as? Int ?? 0,
+                verseEnd: row["verse_end"] as? Int ?? 0,
+                body: row["body"] as? String ?? ""
+            )
+        }
+    }
+
     func commentaryWorks() -> [String] {
         let rows = db.rows("SELECT DISTINCT work FROM commentaries ORDER BY work")
         return rows.compactMap { $0["work"] as? String }

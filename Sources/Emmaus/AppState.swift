@@ -99,6 +99,8 @@ final class AppState: ObservableObject {
     @Published var themeName: AppTheme = .parchment
     @Published var fontSize: Double = 19
     @Published var showOnboarding = false
+    /// Original language first, or the English gloss first.
+    @Published var glossFirst = false
     @Published var showReferenceJump = false
     @Published var lineSpacing: Double = 8
     @Published var serif: Bool = true
@@ -123,6 +125,9 @@ final class AppState: ObservableObject {
     @Published var searchResults: [SearchHit] = []
     /// Set when the last search failed in the database, as opposed to finding nothing.
     @Published var searchError: String?
+    @Published var noteHits: [Note] = []
+    @Published var commentaryHits: [CommentaryEntry] = []
+    @Published var dictionaryHits: [DictionaryEntry] = []
     @Published var hasSearched = false
     @Published var isSearching = false
     /// Guards against an older query landing after a newer one.
@@ -246,6 +251,7 @@ final class AppState: ObservableObject {
         selectedVerse = user.int("selectedVerse", 0) > 0 ? user.int("selectedVerse", 0) : nil
         searchTranslation = user.string("searchTranslation", "BSB")
         parallelCode = user.string("parallel", "")
+        glossFirst = user.bool("glossFirst", false)
     }
 
     func saveSettings() {
@@ -257,6 +263,7 @@ final class AppState: ObservableObject {
         user.setSetting("redLetter", showRedLetter)
         user.setSetting("verseNumbers", showVerseNumbers)
         user.setSetting("showInspector", showInspector)
+        user.setSetting("glossFirst", glossFirst)
         user.setSetting("searchTranslation", searchTranslation)
     }
 
@@ -642,6 +649,9 @@ final class AppState: ObservableObject {
         searchError = nil
         guard !q.isEmpty else {
             searchResults = []
+            noteHits = []
+            commentaryHits = []
+            dictionaryHits = []
             hasSearched = false
             isSearching = false
             return
@@ -677,6 +687,11 @@ final class AppState: ObservableObject {
                 guard self.searchToken == token else { return }
                 self.searchResults = outcome.hits
                 self.searchError = outcome.error
+                self.noteHits = Array(self.user.allNotes.filter {
+                    $0.body.localizedCaseInsensitiveContains(q)
+                }.prefix(12))
+                self.commentaryHits = self.bible.searchCommentary(q)
+                self.dictionaryHits = Array(self.bible.dictionarySearch(q, limit: 8))
                 self.isSearching = false
                 self.hasSearched = true
             }

@@ -679,6 +679,10 @@ struct StudyPanel: View {
             HStack {
                 SectionLabel(text: isHebrew ? "Hebrew Interlinear" : "Greek Interlinear", theme: t)
                 Spacer()
+                Toggle("Gloss first", isOn: $app.glossFirst)
+                    .toggleStyle(EmmausToggleStyle(theme: t))
+                    .font(.system(size: 10))
+                    .fixedSize()
                 if !interlinear.isEmpty {
                     Button {
                         let text = interlinear.map { $0.text }.joined(separator: " ")
@@ -709,18 +713,35 @@ struct StudyPanel: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Read \(w.text) aloud")
-                            Text(w.text)
-                                .font(.system(size: isHebrew ? 19 : 16))
-                                .foregroundColor(t.ink)
-                                .environment(\.layoutDirection, isHebrew ? .rightToLeft : .leftToRight)
-                                .frame(minWidth: 78, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(w.translit)
-                                    .font(Typography.reading(size: 11.5, serif: true, italic: true))
-                                    .foregroundColor(t.accent.opacity(0.85))
-                                Text(w.gloss)
-                                    .font(.system(size: 10.5))
-                                    .foregroundColor(t.secondary)
+                            if app.glossFirst {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(w.gloss.isEmpty ? w.translit : w.gloss)
+                                        .font(Typography.reading(size: 13, serif: true))
+                                        .foregroundColor(t.ink)
+                                    HStack(spacing: 5) {
+                                        Text(w.text)
+                                            .font(.system(size: isHebrew ? 14 : 12.5))
+                                            .foregroundColor(t.secondary)
+                                            .environment(\.layoutDirection, isHebrew ? .rightToLeft : .leftToRight)
+                                        Text(w.translit)
+                                            .font(Typography.reading(size: 10.5, serif: true, italic: true))
+                                            .foregroundColor(t.accent.opacity(0.75))
+                                    }
+                                }
+                            } else {
+                                Text(w.text)
+                                    .font(.system(size: isHebrew ? 19 : 16))
+                                    .foregroundColor(t.ink)
+                                    .environment(\.layoutDirection, isHebrew ? .rightToLeft : .leftToRight)
+                                    .frame(minWidth: 78, alignment: .leading)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(w.translit)
+                                        .font(Typography.reading(size: 11.5, serif: true, italic: true))
+                                        .foregroundColor(t.accent.opacity(0.85))
+                                    Text(w.gloss)
+                                        .font(.system(size: 10.5))
+                                        .foregroundColor(t.secondary)
+                                }
                             }
                             Spacer(minLength: 2)
                             VStack(alignment: .trailing, spacing: 2) {

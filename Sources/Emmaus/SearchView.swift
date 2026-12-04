@@ -4,6 +4,7 @@ import AppKit
 struct SearchView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var user: UserStore
+    @State private var showAllVerses = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -32,6 +33,7 @@ struct SearchView: View {
             focused = true
             if !app.searchQuery.isEmpty && !app.hasSearched { app.runSearch() }
         }
+        .onChange(of: app.searchQuery) { _, _ in showAllVerses = false }
     }
 
     private var searchBar: some View {
@@ -166,21 +168,87 @@ struct SearchView: View {
                     .buttonStyle(.bordered)
             }
             .frame(height: 280)
-        } else if app.searchResults.isEmpty {
-            EmptyState(icon: "magnifyingglass", title: "No verses found",
+        } else if app.searchResults.isEmpty && app.noteHits.isEmpty
+                    && app.commentaryHits.isEmpty && app.dictionaryHits.isEmpty {
+            EmptyState(icon: "magnifyingglass", title: "No matches",
                        message: "Check the spelling, try fewer words, or search a different translation.",
                        theme: t)
                 .frame(height: 280)
         } else {
             ScrollView {
-                LazyVStack(spacing: 3) {
-                    ForEach(app.searchResults) { hit in
-                        SearchResultRow(hit: hit, theme: t, query: app.searchQuery) {
-                            app.open(book: hit.book, chapter: hit.chapter, verse: hit.verse)
+                LazyVStack(alignment: .leading, spacing: 3) {
+                    if !app.searchResults.isEmpty {
+                        HStack(alignment: .firstTextBaseline) {
+                            SectionLabel(text: "Verses · \(app.searchResults.count)", theme: t)
+                            Spacer()
+                            if !showAllVerses && app.searchResults.count > 8 {
+                                Button("Show all \(app.searchResults.count)") { showAllVerses = true }
+                                    .buttonStyle(.plain)
+                                    .font(.system(size: 9.5))
+                                    .foregroundColor(t.accent)
+                            }
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.top, 4)
+                        ForEach(showAllVerses ? app.searchResults : Array(app.searchResults.prefix(8))) { hit in
+                            SearchResultRow(hit: hit, theme: t, query: app.searchQuery) {
+                                app.open(book: hit.book, chapter: hit.chapter, verse: hit.verse)
+                            }
+                        }
+                    }
+                    if !app.noteHits.isEmpty {
+                        SectionLabel(text: "Your notes · \(app.noteHits.count)", theme: t)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 12)
+                        ForEach(app.noteHits) { note in
+                            Button {
+                                app.open(book: note.book, chapter: note.chapter, verse: note.verse)
+                            } label: {
+                                InlineHit(
+                                    title: ReferenceParser.label(book: note.book, chapter: note.chapter, verse: note.verse),
+                                    detail: note.body,
+                                    theme: t
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    if !app.commentaryHits.isEmpty {
+                        SectionLabel(text: "Commentary · \(app.commentaryHits.count)", theme: t)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 12)
+                        ForEach(app.commentaryHits) { entry in
+                            Button {
+                                app.open(book: entry.book, chapter: entry.chapter, verse: entry.verseStart)
+                            } label: {
+                                InlineHit(
+                                    title: "\(entry.work) · \(ReferenceParser.label(book: entry.book, chapter: entry.chapter, verse: entry.verseStart))",
+                                    detail: entry.body,
+                                    theme: t
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    if !app.dictionaryHits.isEmpty {
+                        SectionLabel(text: "Dictionary · \(app.dictionaryHits.count)", theme: t)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 12)
+                        ForEach(app.dictionaryHits) { entry in
+                            Button {
+                                app.dictionaryDetail = entry
+                            } label: {
+                                InlineHit(
+                                    title: "\(entry.headword) · \(entry.source)",
+                                    detail: entry.body,
+                                    theme: t
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
-                .padding(.bottom, 20)
+                .padding(.bottom, 24)
             }
         }
     }
@@ -334,5 +402,28 @@ struct SearchResultRow: View {
             }
         }
         return attr
+    }
+}
+
+private struct InlineHit: View {
+    let title: String
+    let detail: String
+    let theme: Theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(theme.accent)
+            Text(detail.replacingOccurrences(of: "\n", with: " "))
+                .font(.system(size: 11.5))
+                .foregroundColor(theme.ink.opacity(0.85))
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 8).fill(theme.card))
+        .padding(.horizontal, 2)
     }
 }
