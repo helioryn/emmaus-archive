@@ -131,6 +131,8 @@ struct SermonPoint: Identifiable, Hashable, Codable {
     var heading: String = ""
     var reference: String = ""
     var notes: String = ""
+    /// Robinson: how this point hands off to the next one.
+    var transition: String = ""
 }
 
 /// A sermon in progress. Everything is local; nothing is generated for the pastor.
@@ -141,12 +143,23 @@ struct Sermon: Identifiable, Hashable, Codable {
     var dateISO: String = ""
     var template: String = SermonTemplate.expository.rawValue
     var reference: String = ""
+    /// The passage in its own world: author, audience, situation (them/then).
+    var context: String = ""
+    /// Inductive study: what the text says, what it means.
+    var observation: String = ""
+    var interpretation: String = ""
+    /// Robinson's proposition and Chapell's Fallen Condition Focus.
     var bigIdea: String = ""
+    var fallenCondition: String = ""
+    var christConnection: String = ""
+    /// Who this is for, and the specific hearer in mind.
+    var audience: String = ""
     var introduction: String = ""
     var points: [SermonPoint] = []
     var illustration: String = ""
     var application: String = ""
     var conclusion: String = ""
+    var response: String = ""
     var prayer: String = ""
     var notes: String = ""
     var status: String = "draft"

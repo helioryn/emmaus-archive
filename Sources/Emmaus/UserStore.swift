@@ -127,8 +127,25 @@ final class UserStore: ObservableObject {
         CREATE TABLE IF NOT EXISTS sermons(
             id TEXT PRIMARY KEY, title TEXT, series TEXT, date_iso TEXT, template TEXT,
             reference TEXT, big_idea TEXT, introduction TEXT, points TEXT, illustration TEXT,
-            application TEXT, conclusion TEXT, prayer TEXT, notes TEXT, status TEXT, updated REAL);
+            application TEXT, conclusion TEXT, prayer TEXT, notes TEXT, status TEXT, updated REAL,
+            context TEXT, observation TEXT, interpretation TEXT, fallen_condition TEXT,
+            christ_connection TEXT, audience TEXT, response TEXT);
         """)
+        ensureSermonColumns()
+    }
+
+    /// The sermons table predates the study fields, so add any missing columns.
+    private func ensureSermonColumns() {
+        let existing = Set(db.rows("PRAGMA table_info(sermons)").compactMap { $0["name"] as? String })
+        guard !existing.isEmpty else { return }
+        let additions: [(String, String)] = [
+            ("context", "TEXT"), ("observation", "TEXT"), ("interpretation", "TEXT"),
+            ("fallen_condition", "TEXT"), ("christ_connection", "TEXT"),
+            ("audience", "TEXT"), ("response", "TEXT"),
+        ]
+        for (name, type) in additions where !existing.contains(name) {
+            db.exec("ALTER TABLE sermons ADD COLUMN \(name) \(type) DEFAULT ''")
+        }
     }
 
     private func loadAll() {
@@ -207,35 +224,41 @@ final class UserStore: ObservableObject {
             } else {
                 points = []
             }
-            return Sermon(
-                id: id,
-                title: row["title"] as? String ?? "",
-                series: row["series"] as? String ?? "",
-                dateISO: row["date_iso"] as? String ?? "",
-                template: row["template"] as? String ?? SermonTemplate.expository.rawValue,
-                reference: row["reference"] as? String ?? "",
-                bigIdea: row["big_idea"] as? String ?? "",
-                introduction: row["introduction"] as? String ?? "",
-                points: points,
-                illustration: row["illustration"] as? String ?? "",
-                application: row["application"] as? String ?? "",
-                conclusion: row["conclusion"] as? String ?? "",
-                prayer: row["prayer"] as? String ?? "",
-                notes: row["notes"] as? String ?? "",
-                status: row["status"] as? String ?? "draft",
-                updated: row["updated"] as? Double ?? 0
-            )
+            var sermon = Sermon(id: id)
+            sermon.title = row["title"] as? String ?? ""
+            sermon.series = row["series"] as? String ?? ""
+            sermon.dateISO = row["date_iso"] as? String ?? ""
+            sermon.template = row["template"] as? String ?? SermonTemplate.expository.rawValue
+            sermon.reference = row["reference"] as? String ?? ""
+            sermon.bigIdea = row["big_idea"] as? String ?? ""
+            sermon.introduction = row["introduction"] as? String ?? ""
+            sermon.points = points
+            sermon.illustration = row["illustration"] as? String ?? ""
+            sermon.application = row["application"] as? String ?? ""
+            sermon.conclusion = row["conclusion"] as? String ?? ""
+            sermon.prayer = row["prayer"] as? String ?? ""
+            sermon.notes = row["notes"] as? String ?? ""
+            sermon.status = row["status"] as? String ?? "draft"
+            sermon.context = row["context"] as? String ?? ""
+            sermon.observation = row["observation"] as? String ?? ""
+            sermon.interpretation = row["interpretation"] as? String ?? ""
+            sermon.fallenCondition = row["fallen_condition"] as? String ?? ""
+            sermon.christConnection = row["christ_connection"] as? String ?? ""
+            sermon.audience = row["audience"] as? String ?? ""
+            sermon.response = row["response"] as? String ?? ""
+            return sermon
         }
     }
 
     @discardableResult
     func saveSermon(_ sermon: Sermon) -> Bool {
         let points = (try? JSONEncoder().encode(sermon.points)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        let sql = "INSERT OR REPLACE INTO sermons(id,title,series,date_iso,template,reference,big_idea,introduction,points,illustration,application,conclusion,prayer,notes,status,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        let sql = "INSERT OR REPLACE INTO sermons(id,title,series,date_iso,template,reference,big_idea,introduction,points,illustration,application,conclusion,prayer,notes,status,updated,context,observation,interpretation,fallen_condition,christ_connection,audience,response) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         let ok = persist(sql, [sermon.id, sermon.title, sermon.series, sermon.dateISO, sermon.template,
                   sermon.reference, sermon.bigIdea, sermon.introduction, points, sermon.illustration,
                   sermon.application, sermon.conclusion, sermon.prayer, sermon.notes, sermon.status,
-                  Date().timeIntervalSince1970])
+                  Date().timeIntervalSince1970, sermon.context, sermon.observation, sermon.interpretation,
+                  sermon.fallenCondition, sermon.christConnection, sermon.audience, sermon.response])
         if ok { reloadSermons() }
         return ok
     }

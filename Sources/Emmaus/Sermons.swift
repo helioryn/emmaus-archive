@@ -6,7 +6,9 @@ enum SermonTemplate: String, CaseIterable, Identifiable {
     case expository
     case topical
     case narrative
+    case textual
     case easter
+    case advent
     case funeral
 
     var id: String { rawValue }
@@ -16,6 +18,8 @@ enum SermonTemplate: String, CaseIterable, Identifiable {
         case .expository: return "Expository"
         case .topical: return "Topical"
         case .narrative: return "Narrative"
+        case .textual: return "Textual"
+        case .advent: return "Advent"
         case .easter: return "Easter"
         case .funeral: return "Funeral"
         }
@@ -26,6 +30,8 @@ enum SermonTemplate: String, CaseIterable, Identifiable {
         case .expository: return "Work through one passage: context, point, application."
         case .topical: return "Gather what Scripture says on a subject, then apply it."
         case .narrative: return "Tell the scene, the turn, and the invitation."
+        case .textual: return "Open one verse or phrase, word by word."
+        case .advent: return "Waiting, coming, and the promise kept."
         case .easter: return "The resurrection account, its meaning, and the response."
         case .funeral: return "Promise, grief, hope, and commendation."
         }
@@ -36,8 +42,36 @@ enum SermonTemplate: String, CaseIterable, Identifiable {
         case .expository: return "In one sentence: what does this passage say, and why does it matter?"
         case .topical: return "In one sentence: what is the whole counsel of Scripture on this subject?"
         case .narrative: return "In one sentence: what does this story reveal about God and about us?"
+        case .textual: return "In one sentence: what does this verse say, and why does it matter?"
+        case .advent: return "In one sentence: what does waiting on God teach us about him?"
         case .easter: return "In one sentence: what does the empty tomb change?"
         case .funeral: return "In one sentence: what is the hope we hold in the face of death?"
+        }
+    }
+
+    /// Chapell: the human condition the text addresses.
+    var fallenPrompt: String {
+        switch self {
+        case .expository: return "What human need, failure or fear does this text speak to?"
+        case .topical: return "Why does this subject press on us now?"
+        case .narrative: return "What ache does this story meet?"
+        case .textual: return "What need does this verse expose?"
+        case .easter: return "What death, doubt or fear are we facing?"
+        case .advent: return "What are we waiting for, and why does it hurt?"
+        case .funeral: return "Name the loss this family carries."
+        }
+    }
+
+    /// Where the passage leads in the whole counsel of God.
+    var christPrompt: String {
+        switch self {
+        case .expository: return "How does this text point to Christ, and to grace rather than effort?"
+        case .topical: return "How does the gospel answer this subject?"
+        case .narrative: return "Where is Christ in this story?"
+        case .textual: return "How does this verse lead us to Christ?"
+        case .easter: return "What does the risen Christ secure for us?"
+        case .advent: return "How is the promise kept in Christ?"
+        case .funeral: return "Where is the resurrection in this hope?"
         }
     }
 
@@ -60,6 +94,18 @@ enum SermonTemplate: String, CaseIterable, Identifiable {
                 ("The scene", "Set the place, the people, the tension."),
                 ("The turn", "Where does the story pivot? What does God do?"),
                 ("The invitation", "What are we being drawn into?"),
+            ]
+        case .textual:
+            return [
+                ("The words", "Slow down on the words: what is said, and in what order?"),
+                ("The weight", "What does this verse assume or promise?"),
+                ("The word to us", "What does it ask of the hearer?"),
+            ]
+        case .advent:
+            return [
+                ("The waiting", "What did Israel wait for, and what do we wait for?"),
+                ("The coming", "What did God do, and where does the text turn?"),
+                ("The promise kept", "What is ours to trust and to do now?"),
             ]
         case .easter:
             return [
@@ -164,6 +210,8 @@ enum SermonBuilder {
             out += "## \(heading)\n\n\(trimmed)\n\n"
         }
         section("Big idea", sermon.bigIdea)
+        section("Fallen condition", sermon.fallenCondition)
+        section("Christ connection", sermon.christConnection)
         let filled = sermon.points.filter {
             !$0.heading.trimmingCharacters(in: .whitespaces).isEmpty ||
             !$0.notes.trimmingCharacters(in: .whitespaces).isEmpty ||
@@ -176,13 +224,19 @@ enum SermonBuilder {
                 out += "### \(index + 1). \(heading)\n\n"
                 if !point.reference.isEmpty { out += "*\(point.reference)*\n\n" }
                 if !point.notes.isEmpty { out += "\(point.notes)\n\n" }
+                if !point.transition.isEmpty { out += "*\(point.transition)*\n\n" }
             }
         }
         section("Introduction", sermon.introduction)
         section("Illustration", sermon.illustration)
         section("Application", sermon.application)
+        section("Response", sermon.response)
         section("Conclusion", sermon.conclusion)
         section("Prayer", sermon.prayer)
+        section("For this hearer", sermon.audience)
+        section("Study: context", sermon.context)
+        section("Study: observations", sermon.observation)
+        section("Study: interpretation", sermon.interpretation)
         section("Study notes", sermon.notes)
         return out
     }

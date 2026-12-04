@@ -181,12 +181,31 @@ struct SermonsView: View {
                 }
 
                 passageCard(sermon, t)
+
+                sectionHeader("Study", "The text in its world, then ours.", t)
+                multiline("Context (them/then)", sermon.context,
+                          prompt: "Who wrote this, to whom, and why? What would the first hearers have understood?", theme: t)
+                multiline("Observe", sermon.observation,
+                          prompt: "What does the text say? Repeated words, commands, contrasts, the flow.", theme: t)
+                multiline("Interpret", sermon.interpretation,
+                          prompt: "What did the author mean? How does the rest of Scripture agree?", theme: t)
+
+                sectionHeader("Shape", "The one point, and the road to it.", t)
                 multiline("Big idea", sermon.bigIdea,
                           prompt: template(for: current).bigIdeaPrompt, theme: t, height: 70)
+                multiline("Fallen condition", sermon.fallenCondition,
+                          prompt: template(for: current).fallenPrompt, theme: t, height: 70)
+                multiline("Christ connection", sermon.christConnection,
+                          prompt: template(for: current).christPrompt, theme: t, height: 70)
                 outline(sermon, t)
-                multiline("Introduction", sermon.introduction, prompt: "Where do we begin?", theme: t)
+
+                sectionHeader("Proclamation", "What the congregation hears.", t)
+                multiline("Introduction", sermon.introduction, prompt: "Where do we begin? Hook, need, or question.", theme: t)
                 multiline("Illustration", sermon.illustration, prompt: "An image, story or example that carries the point.", theme: t)
                 multiline("Application", sermon.application, prompt: "What does this ask of us this week?", theme: t)
+                multiline("For this hearer", sermon.audience,
+                          prompt: "Who specifically is this for? Write with one person in mind.", theme: t, height: 60)
+                multiline("Response", sermon.response, prompt: "What do we ask them to do, believe or receive?", theme: t, height: 60)
                 multiline("Conclusion", sermon.conclusion, prompt: "Where do we land?", theme: t)
                 multiline("Prayer", sermon.prayer, prompt: "How do we respond to God together?", theme: t)
                 multiline("Study notes", sermon.notes, prompt: "Cross-references, commentary, word study, quotes.", theme: t, height: 140)
@@ -298,6 +317,11 @@ struct SermonsView: View {
                                     .allowsHitTesting(false)
                             }
                         }
+                    TextField("Transition to the next point", text: sermon.points[index].transition)
+                        .textFieldStyle(.plain)
+                        .font(Typography.reading(size: 10.5, serif: true, italic: true))
+                        .foregroundColor(t.secondary)
+                        .padding(.leading, 24)
                 }
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 10).fill(t.bg2.opacity(0.45)))
@@ -325,6 +349,19 @@ struct SermonsView: View {
                     }
                 }
         }
+    }
+
+    private func sectionHeader(_ title: String, _ subtitle: String, _ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title.uppercased())
+                .font(.system(size: 9.5, weight: .semibold))
+                .tracking(1.4)
+                .foregroundColor(t.accent)
+            Text(subtitle)
+                .font(Typography.reading(size: 11, serif: true, italic: true))
+                .foregroundColor(t.secondary)
+        }
+        .padding(.top, 6)
     }
 
     private func emptyState(_ t: Theme) -> some View {
@@ -467,11 +504,17 @@ private struct SermonPreview: View {
                                     .font(Typography.reading(size: 14, serif: true))
                                     .foregroundColor(theme.ink.opacity(0.9))
                                     .lineSpacing(3)
+                                if !point.transition.isEmpty {
+                                    Text(point.transition)
+                                        .font(Typography.reading(size: 11, serif: true, italic: true))
+                                        .foregroundColor(theme.secondary)
+                                }
                             }
                         }
                     }
                     ForEach([("Introduction", sermon.introduction), ("Illustration", sermon.illustration),
-                             ("Application", sermon.application), ("Conclusion", sermon.conclusion),
+                             ("Application", sermon.application), ("Response", sermon.response),
+                             ("Conclusion", sermon.conclusion),
                              ("Prayer", sermon.prayer)], id: \.0) { heading, body in
                         if !body.isEmpty {
                             VStack(alignment: .leading, spacing: 5) {
