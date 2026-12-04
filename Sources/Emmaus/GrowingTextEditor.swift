@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A text field that grows with what is typed and can also be dragged taller.
-/// Fixed-height TextEditors forced people to scroll inside a two-line box.
+/// A text field that grows with what is typed, and can be dragged taller from
+/// its bottom edge. Fixed-height TextEditors forced scrolling inside short boxes.
 struct GrowingTextEditor: View {
     @Binding var text: String
     var fontSize: CGFloat = 13
@@ -15,6 +15,7 @@ struct GrowingTextEditor: View {
     @State private var width: CGFloat = 0
     @State private var autoHeight: CGFloat = 0
     @State private var manualHeight: CGFloat?
+    @State private var dragStart: CGFloat?
 
     private var height: CGFloat {
         let auto = autoHeight == 0 ? minHeight : autoHeight
@@ -39,21 +40,9 @@ struct GrowingTextEditor: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                // A small grabber: drag to give a long section more room, double-click to fit again.
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(theme.secondary.opacity(0.35))
-                    .frame(width: 24, height: 3)
-                    .padding(6)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { manualHeight = nil }
-                    .gesture(
-                        DragGesture(minimumDistance: 1)
-                            .onChanged { value in
-                                let base = manualHeight ?? height
-                                manualHeight = min(max(base + value.translation.height, minHeight), maxHeight)
-                            }
-                    )
-                    .help("Drag to resize, double-click to fit")
+                ResizeGrip(theme: theme, dragging: $dragStart,
+                           currentHeight: height, minHeight: minHeight, maxHeight: maxHeight,
+                           manualHeight: $manualHeight)
             }
             .background(
                 GeometryReader { proxy in
@@ -101,5 +90,45 @@ private struct EditorWidthKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
+    }
+}
+
+/// A bottom-right grip with a real hit area and a resize cursor. The drag is
+/// measured from the height it had when grabbed, so it does not run away.
+private struct ResizeGrip: View {
+    var theme: Theme
+    @Binding var dragging: CGFloat?
+    var currentHeight: CGFloat
+    var minHeight: CGFloat
+    var maxHeight: CGFloat
+    @Binding var manualHeight: CGFloat?
+
+    @State private var hovering = false
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Color.clear
+            Capsule()
+                .fill(theme.secondary.opacity(hovering ? 0.65 : 0.35))
+                .frame(width: 26, height: 4)
+                .padding(8)
+        }
+        .frame(width: 72, height: 26)
+        .contentShape(Rectangle())
+        .onHover { inside in
+            hovering = inside
+            if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+        }
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    if dragging == nil { dragging = manualHeight ?? currentHeight }
+                    let base = dragging ?? currentHeight
+                    manualHeight = min(max(base + value.translation.height, minHeight), maxHeight)
+                }
+                .onEnded { _ in dragging = nil }
+        )
+        .onTapGesture(count: 2) { manualHeight = nil }
+        .help("Drag to resize · double-click to fit the text")
     }
 }
