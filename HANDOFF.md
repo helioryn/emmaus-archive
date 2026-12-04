@@ -100,10 +100,14 @@ Run on this machine after the last change:
 - Snapshots checked: sermon editor (Study/Shape/Proclamation groups, growing
   fields), the composed Study panel with word chips/commentary/translations,
   the unified search result sections.
-- **Not verified:** Android UI for the new slice on an emulator/phone (build and
-  unit tests only); macOS tags/backlinks/gloss-reader and the parsing-search sheet
-  by hand; instrumented Android tests were last green (16) before these changes
-  and were not rerun; share menus/PDF typography as before.
+- Android on the emulator: created a plan through **Build a plan** — "Your plan"
+  appears first, active, Day 1 Genes 1–14 — and the Notebook search field is
+  present. (The plan list keeps its scroll position; scroll to the top to see it.)
+- **Not verified:** Android parsing in the Word tab on a tagged translation;
+  Android trails/gloss reader/tags/unified search are not built; macOS
+  tags/backlinks/gloss-reader and the parsing-search sheet by hand; instrumented
+  Android tests were last green (16) before these changes and were not rerun;
+  share menus/PDF typography as before.
 
 ---
 
