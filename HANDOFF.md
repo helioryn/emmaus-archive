@@ -2,8 +2,9 @@
 
 **Date:** 4 December 2026
 **Repository:** https://github.com/helioryn/emmaus
-**Working branch:** `feature/study-depth` (`7016458`, not yet pushed) — **contains
-the sermon work too** (`feature/sermons`, `0e077fc`, is its ancestor)
+**Working branch:** `feature/study-depth` (Android parity commit `32bac31`, local;
+handoff commit on top) — **contains the sermon work too** (`feature/sermons`,
+`0e077fc`, is its ancestor)
 **Main:** `25dea0a` (1.6.9, green) · **Installed on this Mac:** `/Applications/Emmaus.app`
 1.7.6 (build 27), ad-hoc signed, from `feature/study-depth`
 **DMGs:** `dist/Emmaus-1.7.6.dmg` (latest), earlier 1.7.4/1.7.5 beside it
